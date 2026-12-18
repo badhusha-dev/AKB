@@ -10,10 +10,21 @@ onBeforeUnmount(() => modal.value.close())
 </script>
 
 <template>
-  <dialog ref="modal" :aria-label="title" class="panel" :class="{ drawer }"
-          @cancel.prevent="$emit('close')" @click.self="$emit('close')">
+  <dialog
+    ref="modal"
+    :aria-label="title"
+    class="panel"
+    :class="{ drawer }"
+    @cancel.prevent="$emit('close')"
+    @click.self="$emit('close')"
+  >
     <div class="panel-inner">
-      <button type="button" class="icon-btn panel-close" :aria-label="'Close ' + title" @click="$emit('close')">
+      <button
+        type="button"
+        class="icon-btn panel-close"
+        :aria-label="'Close ' + title"
+        @click="$emit('close')"
+      >
         <X :size="21" />
       </button>
       <slot />

@@ -1,6 +1,6 @@
 # AKB photographic assets
 
-The built-in image generation tool produced the illustrations and photographs. The online menu uses the optimized WebP files under `public/images/`. The printed menus and mascot were unavailable with the text brief. The gallery renders directly from the menu until original poster paths are set in `src/menu.js`.
+The built-in image generation tool produced the illustrations and photographs. The online menu uses the optimized WebP files under `public/images/`. The printed menus and mascot were unavailable with the text brief. The gallery renders directly from the menu until an administrator uploads the original posters in **Website Settings**.
 
 ## hero
 

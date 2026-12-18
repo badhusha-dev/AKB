@@ -8,7 +8,8 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' })
     page.on('pageerror', err => console.error(err))
     page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()) })
-    await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' })
+    await page.goto(process.env.AKB_PREVIEW_URL || 'http://127.0.0.1:4173', { waitUntil: 'networkidle' })
+    if (!await page.locator('.hero').count()) throw new Error('Start a preview configured with Supabase first.')
     await page.evaluate(() => document.fonts.ready)
     console.log(width, await page.evaluate(() => ({
       body: document.body.scrollWidth,

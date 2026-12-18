@@ -1,49 +1,87 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { menu, combos, dishes } from '../src/menu.js'
-import { checkoutUrl, readCart, summarize } from '../src/order.js'
-import { existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { checkoutData, readCart, summarize, catalog, validate } from '../src/utils/pricing.js'
+import { localTime, toUTC } from '../src/utils/format.js'
+import { whatsapp } from '../src/services/whatsapp.js'
+import { ordersCSV } from '../src/utils/export.js'
 
-const customer = {
-  name: 'Demo', phone: '+91 98765 43210', type: 'Door Delivery',
-  address: '3rd Street #21', instructions: 'Add garlic & chilli + dip',
+const categories = [{ id: 'cat', name: 'Fries', active: true }]
+const item = { id: 'fries', name: 'Fries', price: 49, active: true, category_id: 'cat' }
+const combo = {
+  id: 'combo',
+  name: 'Combo',
+  price: 80,
+  active: true,
+  combo_items: [{ product_id: 'fries', qty: 2 }],
 }
-const order = summarize({ fcshawarma: 2, fries: 1, 'combo-10': 2 })
+const menu = catalog(categories, [item], [combo])
+const settings = { minimum: 50, delivery_fee: 20, free_above: 200 }
+const order = summarize({ fries: 2, combo: 1 }, menu, settings, [], 'delivery')
 
-test('17 unique items with local photos and correct prices', () => {
-  assert.equal(new Set(menu.map(row => row.id)).size, 17)
-  assert.deepEqual(dishes.map(row => row.price).sort((a, b) => a - b), [49, 60, 60, 80, 90, 100, 150])
-  assert.deepEqual(combos.map(row => row.price), [249, 259, 199, 309, 169, 269, 349, 289, 249, 159])
-  menu.forEach(row => assert.ok(existsSync('public' + row.image)))
+test('setup and the initial migration are identical', () => {
+  assert.equal(
+    readFileSync('supabase/setup.sql', 'utf8'),
+    readFileSync('supabase/migrations/20261218000000_akb.sql', 'utf8'),
+  )
 })
-
-test('mixed order includes quantities, subtotals and customer details in a single link', () => {
-  assert.equal(order.count, 5)
-  assert.equal(order.total, 487)
-  const url = new URL(checkoutUrl(order, customer))
-  assert.equal(url.origin + url.pathname, 'https://wa.me/917530073703')
-  const text = url.searchParams.get('text')
-  for (const line of ['Fried Chicken Shawarma\n   2 × ₹60 = ₹120', 'French Fries\n   1 × ₹49 = ₹49',
-    'Combo 10\n   2 × ₹159 = ₹318', 'Total: ₹487', ...Object.values(customer)]) {
-    assert.ok(text.includes(line))
-  }
+test('combos use discounted individual prices and track unavailable ingredients', () => {
+  assert.equal(menu[1].savings, 18)
+  assert.equal(catalog(categories, [{ ...item, sale_price: 39 }], [combo])[1].savings, 0)
+  assert.ok(catalog(categories, [{ ...item, sold_out: true }], [combo])[1].sold_out)
+  assert.ok(catalog([], [item], [combo])[0].sold_out)
 })
-
-test('validates order data and never shares a delivery address for pickup', () => {
-  assert.equal(checkoutUrl(summarize({}), customer), null)
-  for (const change of [{ name: ' ' }, { phone: '123' }, { address: '  ' }, { type: 'Invalid' }]) {
-    assert.equal(checkoutUrl(order, { ...customer, ...change }), null)
-  }
-  const pickup = checkoutUrl(order, { ...customer, type: 'Self Pickup' })
-  const text = new URL(pickup).searchParams.get('text')
-  assert.match(text, /Self Pickup/)
-  assert.ok(!text.includes(customer.address))
-  assert.doesNotMatch(text, /delivery charges/)
+test('mixed carts, fees, free delivery and a single best eligible discount', () => {
+  assert.equal(order.count, 3)
+  assert.equal(order.total, 198)
+  const offers = [
+    { kind: 'percent', amount: 10, minimum: 50 },
+    { kind: 'fixed', amount: 15, minimum: 20 },
+    { kind: 'fixed', amount: 90, minimum: 999 },
+  ]
+  assert.equal(summarize({ fries: 2, combo: 1 }, menu, settings, offers, 'pickup').total, 160.2)
+  assert.equal(summarize({ fries: 5 }, menu, settings, offers, 'delivery').fee, 0)
+  assert.ok(summarize({ fries: 1 }, menu, settings, [], 'pickup').minimum)
 })
-
-test('cart ignores malformed storage, stale prices, unknown products and invalid quantities', () => {
+test('persistent cart only contains valid item IDs and quantities', () => {
   assert.deepEqual(readCart('invalid'), {})
-  const cart = readCart('{"fries":{"qty":2,"price":1},"spam":10,"loaded":-5,"burger":"3","sandwich":1.5,"lays":2}')
-  assert.deepEqual(cart, { fries: 2, lays: 2 })
-  assert.equal(summarize(cart).total, 218)
+  assert.deepEqual(readCart('{"fries":{"qty":2,"price":1},"bad":-1,"spam":999,"x":0.5}'), { fries: 2 })
+})
+test('pickup strips address, validates phone, and uses the server WhatsApp destination', () => {
+  const body = checkoutData(
+    order,
+    {
+      name: 'Sample',
+      phone: '9876543210',
+      method: 'pickup',
+      instructions: 'Chilli & garlic',
+      address: 'Private',
+      landmark: 'Private',
+    },
+    'INR',
+  )
+  assert.equal(validate(body, { now: true }), '')
+  assert.ok(validate({ ...body, method: 'delivery' }, { now: true }))
+  assert.ok(validate({ ...body, phone: '123' }, { now: true }))
+  assert.ok(validate({ ...body, slot: '2026-01-01T11:00' }, { slots: [] }))
+  const receipt = {
+    ...order,
+    id: 'AKB-0001',
+    restaurant: 'AKB',
+    currency: 'INR',
+    delivery_fee: 20,
+    whatsapp: '+91 75300 73703',
+  }
+  const url = new URL(whatsapp(receipt, body))
+  assert.equal(url.pathname, '/917530073703')
+  assert.equal(new URL(whatsapp({ ...receipt, whatsapp: '919876543210' }, body)).pathname, '/919876543210')
+  const message = url.searchParams.get('text')
+  for (const expected of ['AKB-0001', 'Chilli & garlic', 'Self Pickup', 'Grand Total: ₹198', '2 × ₹49 = ₹98'])
+    assert.ok(message.includes(expected))
+  assert.doesNotMatch(message, /Private/)
+})
+test('Indian midnight and CSV formula protection', () => {
+  assert.equal(localTime('2026-12-18T19:00:00Z'), '2026-12-19T00:30')
+  assert.equal(toUTC('2026-12-19T00:30'), '2026-12-18T19:00:00.000Z')
+  assert.match(ordersCSV([{ name: '=1+2', order_items: [] }]), /"'=1\+2"/)
 })

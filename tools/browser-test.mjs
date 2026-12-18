@@ -1,142 +1,277 @@
-import { chromium } from 'playwright-core'
-import { mkdir } from 'node:fs/promises'
+// Local integration test only. Pipe "supabase status -o env" to this script.
+// All privileged operations stay in Node, against the disposable local project.
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { readFileSync, mkdirSync } from 'node:fs'
+import { chromium } from 'playwright-core'
+import { build, preview } from 'vite'
+import { createClient } from '@supabase/supabase-js'
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
-await mkdir('.screenshots', { recursive: true })
-const run = async width => {
-  const page = await browser.newPage({
-    viewport: { width, height: width < 600 ? 844 : 940 }, reducedMotion: 'reduce',
-  })
-  page.setDefaultTimeout(7500)
-  const errors = []
-  page.on('pageerror', error => errors.push(error.message))
-  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
-  // Record the handoff locally. No network requests to WhatsApp or real orders.
+const env = Object.fromEntries(
+  [...readFileSync(0, 'utf8').matchAll(/^([A-Z_]+)="?([^"\r\n]+)"?/gm)].map((m) => [m[1], m[2]]),
+)
+assert.match(env.API_URL, /^http:\/\/(127\.0\.0\.1|localhost):56421$/)
+const db = createClient(env.API_URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+const anon = createClient(env.API_URL, env.ANON_KEY, { auth: { persistSession: false } })
+const token = randomUUID().slice(0, 8)
+const email = 'akb-' + token + '@example.test',
+  password = randomUUID() + 'Z9!'
+const phone = '9198' + String(Date.now()).slice(-8)
+const productName = 'Test wrap ' + token,
+  comboName = 'Test combo ' + token
+const url = 'http://127.0.0.1:5252'
+const failures = []
+let server, browser, uid, settings, booking
+async function result(req) {
+  const { data, error } = await req
+  if (error) throw Error(error.message)
+  return data
+}
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+async function start() {
+  process.env.VITE_SUPABASE_URL = env.API_URL
+  process.env.VITE_SUPABASE_ANON_KEY = env.ANON_KEY
+  const config = {
+    build: { outDir: '.local-tests/dist' },
+    preview: { host: '127.0.0.1', port: 5252, strictPort: true },
+    logLevel: 'error',
+  }
+  await build(config)
+  server = await preview(config)
+  browser = await chromium.launch({ channel: 'chrome', headless: true })
+}
+async function visit(width, path) {
+  const page = await browser.newPage({ viewport: { width, height: 920 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(12000)
+  page.on('pageerror', (e) => failures.push(e.message))
   await page.addInitScript(() => {
-    window.open = (url) => { window.recorded = url }
-  })
-  const button = (name, parent = page) => parent.getByRole('button', { name, exact: true })
-  const capture = name => page.screenshot({ path: '.screenshots/' + name + '-' + width + '.jpg', quality: 90 })
-  const cards = page.locator('.food-card')
-  const dialog = page.getByRole('dialog')
-  const quantity = (action, name) => button(action + ' ' + name, dialog)
-  const search = page.getByRole('searchbox')
-  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' })
-  assert.equal(await cards.count(), 17)
-  await page.locator('.cart-btn').click()
-  assert.equal(await dialog.getByText('Your cart is empty').isVisible(), true)
-  await button('Explore Menu', dialog).click()
-  for (const [category, count] of Object.entries({
-    Shawarma: 2, Burgers: 1, Sandwiches: 1, Fries: 2, Chicken: 1, Combos: 10, All: 17,
-  })) {
-    await button(category).click()
-    assert.equal(await cards.count(), count, category)
-  }
-  await search.fill('unavailable')
-  await button('Show all items').click()
-  await search.fill('lays')
-  assert.equal(await cards.count(), 1)
-  await button('Clear search').click()
-  await button('View Fried Chicken Shawarma details').click()
-  await quantity('Increase', 'Fried Chicken Shawarma').click()
-  await capture('details')
-  await button('Add to Cart · ₹120', dialog).click()
-  await button('Add French Fries to cart').click()
-  await button('Increase Combo 10').click()
-  await button('Add Combo 10 to cart').click()
-  assert.equal(await page.evaluate(() => window.recorded), undefined)
-  await page.reload({ waitUntil: 'networkidle' })
-  assert.equal(await page.locator('.cart-btn .count').textContent(), '5')
-  if (width < 760) {
-    assert.match(await page.locator('.mobile-cart').innerText(), /₹487/)
-    await page.locator('.mobile-cart').click()
-  } else await page.locator('.cart-btn').click()
-  await quantity('Increase', 'French Fries').click()
-  assert.equal(await dialog.locator('.total-row strong').innerText(), '₹536')
-  await quantity('Decrease', 'French Fries').click()
-  assert.equal(await dialog.locator('.total-row strong').innerText(), '₹487')
-  await capture('cart')
-  await button('Checkout').click()
-  const submit = button('Place Order on WhatsApp')
-  await submit.click()
-  assert.match(await dialog.getByRole('alert').innerText(), /name/)
-  await dialog.getByLabel('Customer name').fill('Sample order')
-  await dialog.getByLabel('Mobile number').fill('123')
-  await submit.click()
-  assert.match(await dialog.getByRole('alert').innerText(), /mobile/)
-  await dialog.getByLabel('Mobile number').fill('9876543210')
-  await submit.click()
-  assert.match(await dialog.getByRole('alert').innerText(), /address/)
-  assert.equal(await page.evaluate(() => window.recorded), undefined)
-  await dialog.getByLabel('Delivery address').fill('Example 3rd Street')
-  await dialog.getByLabel('Special instructions', { exact: false }).fill('Spicy & hot')
-  await capture('delivery')
-  await submit.click()
-  const url = new URL(await page.evaluate(() => window.recorded))
-  assert.equal(url.origin + url.pathname, 'https://wa.me/917530073703')
-  const body = url.searchParams.get('text')
-  for (const line of ['Fried Chicken Shawarma', '1 × ₹49 = ₹49', 'Combo 10', 'Total: ₹487', 'Spicy & hot', 'Example 3rd Street']) {
-    assert.ok(body.includes(line))
-  }
-  await dialog.getByText('Self Pickup', { exact: true }).click()
-  await submit.click()
-  const pickup = new URL(await page.evaluate(() => window.recorded)).searchParams.get('text')
-  assert.match(pickup, /Self Pickup/)
-  assert.doesNotMatch(pickup, /Example 3rd Street/)
-  await button('Back to cart').click()
-  for (const name of ['Combo 10', 'Fried Chicken Shawarma', 'French Fries']) {
-    await button('Remove ' + name).click()
-  }
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
-  await page.locator('.price-stamp').click()
-  assert.equal(await cards.count(), 10)
-  for (const link of await page.locator('.poster-link').all()) {
-    await link.click()
-    await button('Zoom in').click()
-    await button('Zoom out').click()
-    await page.keyboard.press('Escape')
-  }
-  if (width < 760) await button('Open navigation').click()
-  await page.getByRole('link', { name: 'Contact', exact: true }).click()
-  assert.equal(await page.locator('a[href^="tel:"]').getAttribute('href'), 'tel:+917530073703')
-  assert.deepEqual(errors, [])
-  await page.close()
-  console.log(width + 'px: filters, search, product details, storage, mixed cart, checkout, gallery and navigation passed')
-}
-
-async function checkLayouts() {
-  const failures = []
-  const page = await browser.newPage({ reducedMotion: 'reduce' })
-  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' })
-  for (const width of [320, 360, 375, 430, 560, 570, 640, 680, 760, 820, 980, 1024, 1101, 1200, 1280, 1400, 1600, 1920]) {
-    await page.setViewportSize({ width, height: 860 })
-    const issues = await page.evaluate(() => {
-      const list = []
-      if (document.documentElement.scrollWidth > innerWidth) list.push('horizontal overflow')
-      const brand = document.querySelector('.brand')
-      if (brand.getBoundingClientRect().right > document.querySelector('.header-actions').getBoundingClientRect().left) list.push('header overlap')
-      for (const node of document.querySelectorAll('.card-actions, .card-info, .hero-actions, .menu-heading')) {
-        if (node.scrollWidth > node.clientWidth + 1) list.push(node.className)
-      }
-      return [...new Set(list)]
-    })
-    if (issues.length) failures.push([width, issues])
-  }
-  await page.close()
-  assert.deepEqual(failures, [])
-  console.log('No unexpected overflows across 18 viewport widths')
-}
-
-try {
-  const checks = await Promise.allSettled([run(390), run(1440), checkLayouts()])
-  for (const check of checks) {
-    if (check.status === 'rejected') {
-      console.error(check.reason)
-      process.exitCode = 1
+    window.open = (url) => {
+      window.opened = url
+      return null
     }
+  })
+  await page.goto(url + path)
+  return page
+}
+const snap = (page, name) => page.screenshot({ path: '.local-tests/' + name + '.jpg', quality: 82 })
+const fill = (page, name, value) => page.getByLabel(name, { exact: true }).fill(value)
+const field = (page, name) => page.getByLabel(name, { exact: true })
+async function run() {
+  mkdirSync('.local-tests', { recursive: true })
+  await start()
+  settings = await result(db.from('settings').select('whatsapp,phone').single())
+  booking = await result(db.from('booking_settings').select('mode').single())
+  await result(db.from('booking_settings').update({ mode: 'open' }).eq('id', 1))
+  assert.ok((await anon.from('orders').select()).error)
+  assert.ok((await anon.from('admin_profiles').select()).error)
+  assert.ok((await anon.from('products').update({ price: 1 }).eq('id', 'fries')).error)
+  assert.ok((await anon.from('orders').insert({ name: 'invalid' })).error)
+  const user = await result(db.auth.admin.createUser({ email, password, email_confirm: true }))
+  uid = user.user.id
+  const admin = await visit(1440, '/admin/products')
+  await admin.waitForURL('**/admin/login')
+  await fill(admin, 'Email', email)
+  await fill(admin, 'Password', password)
+  await button(admin, 'Sign in').click()
+  await admin.getByText('Administrator access required.').waitFor()
+  await result(db.from('admin_profiles').insert({ id: uid }))
+  await button(admin, 'Sign in').click()
+  await admin.waitForURL('**/admin/dashboard')
+  await admin.reload()
+  await admin.getByText('Restaurant overview').waitFor()
+  await admin.getByText('● Live').waitFor()
+  await snap(admin, 'dashboard')
+  console.log('Admin authorization, non-admin rejection and restored session passed')
+  const customer = await visit(390, '/')
+  const cards = customer.locator('.food-card')
+  await cards.first().waitFor()
+  assert.equal(await cards.count(), 17)
+  await snap(customer, 'mobile')
+  await customer.setViewportSize({ width: 1440, height: 920 })
+  await snap(customer, 'home')
+  await customer.setViewportSize({ width: 390, height: 844 })
+  await admin.goto(url + '/admin/products')
+  await button(admin, 'Add').click()
+  await fill(admin, 'Name', productName)
+  await fill(admin, 'Price', '123')
+  await admin.locator('select:visible').first().selectOption('shawarma')
+  await admin.locator('input[type=file]').setInputFiles('public/images/fries.webp')
+  await admin.locator('.image-field img[src*="storage"]').waitFor()
+  await button(admin, 'Save changes').click()
+  await button(admin, 'Edit ' + productName).waitFor()
+  await customer.getByText(productName, { exact: true }).waitFor()
+  await button(admin, 'Edit ' + productName).click()
+  await fill(admin, 'Price', '115')
+  await field(admin, 'Sold out').check()
+  await button(admin, 'Save changes').click()
+  await cards.filter({ hasText: productName }).getByText('Sold out').waitFor()
+  await admin.goto(url + '/admin/combos')
+  await button(admin, 'Add').click()
+  await fill(admin, 'Name', comboName)
+  await fill(admin, 'Price', '110')
+  await admin.locator('#part-fries').fill('3')
+  await button(admin, 'Save changes').click()
+  await button(admin, 'Edit ' + comboName).click()
+  await fill(admin, 'Price', '90')
+  await button(admin, 'Save changes').click()
+  await cards.filter({ hasText: comboName }).getByText('Save ₹57').waitFor()
+  await admin.goto(url + '/admin/settings')
+  await admin.locator('.record .icon-btn').first().click()
+  await fill(admin, 'Primary phone', '919876543211')
+  await fill(admin, 'WhatsApp number', '919876543210')
+  await button(admin, 'Save changes').click()
+  await customer.locator('a[href="https://wa.me/919876543210"]').waitFor()
+  await customer.locator('a[href="tel:+919876543211"]').first().waitFor()
+  console.log('Storage upload, product and combo editing, sold out, live storefront and phone change passed')
+  await admin.goto(url + '/admin/orders')
+  await admin.getByText('● Live').waitFor()
+  await customer.goto(url + '/menu')
+  await button(customer, 'Increase French Fries').click()
+  await button(customer, 'Add French Fries to cart').click()
+  await button(customer, 'Add Combo 10 to cart').click()
+  assert.equal(await customer.evaluate(() => window.opened), undefined)
+  await customer.reload()
+  await customer.getByText('View Cart →').click()
+  await button(customer, 'Increase Combo 10').click()
+  await button(customer, 'Decrease Combo 10').click()
+  await customer.getByText('₹257', { exact: true }).first().waitFor()
+  await customer.getByRole('link', { name: 'Checkout' }).click()
+  await fill(customer, 'Full name', 'Local test ' + token)
+  await fill(customer, 'Mobile number', phone)
+  await fill(customer, 'Delivery address', 'Local test only')
+  await customer.getByText('Self Pickup', { exact: true }).click()
+  await button(customer, 'Place Order on WhatsApp').click()
+  await customer.waitForURL('**/order-success')
+  const retry = await customer.getByRole('link', { name: 'Retry WhatsApp' }).getAttribute('href')
+  assert.equal(new URL(retry).pathname, '/919876543210')
+  const message = new URL(retry).searchParams.get('text')
+  assert.match(message, /Grand Total: ₹257/)
+  assert.doesNotMatch(message, /Local test only/)
+  const id = message.match(/AKB-\d+/)[0]
+  await admin.locator('.order-card').filter({ hasText: id }).click()
+  await admin.getByText('Checkout submission only.', { exact: false }).waitFor()
+  await admin.locator('form select').first().selectOption('Confirmed')
+  admin.on('dialog', (d) => d.accept())
+  await button(admin, 'Save changes').click()
+  await admin.getByText('Order updated').waitFor()
+  assert.equal(
+    (await result(db.from('orders').select('status').eq('phone', phone).single())).status,
+    'Confirmed',
+  )
+  await admin.locator('form select').first().selectOption('Completed')
+  await admin.locator('form select').nth(1).selectOption('Paid')
+  await button(admin, 'Save changes').click()
+  await admin.locator('.receipt').getByText('Completed · Paid').waitFor()
+  await admin.goto(url + '/admin/dashboard')
+  await admin.getByText('₹257', { exact: true }).first().waitFor()
+  await admin.locator('canvas').nth(5).waitFor()
+  await snap(admin, 'charts')
+  for (const path of [
+    'settings',
+    'offers',
+    'bookings',
+    'schedule',
+    'backup',
+    'categories',
+    'products',
+    'combos',
+    'orders',
+  ]) {
+    await admin.setViewportSize({ width: 390, height: 844 })
+    await admin.goto(url + '/admin/' + path)
+    await admin.locator('.admin-body h2').first().waitFor()
+    assert.ok(await admin.evaluate(() => document.body.scrollWidth <= innerWidth + 1), path + ' overflow')
   }
+  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+    await customer.setViewportSize({ width, height: 844 })
+    await customer.goto(url + '/')
+    await customer.locator('.hero').waitFor()
+    assert.ok(await customer.evaluate(() => document.body.scrollWidth <= innerWidth + 1), width + ' overflow')
+  }
+  assert.deepEqual(failures, [])
+  console.log(
+    'Cart persistence, pickup checkout, WhatsApp retry, realtime orders, confirmation, charts and responsive layouts passed',
+  )
+  const reset = await result(db.auth.admin.generateLink({ type: 'recovery', email }))
+  const recovery = await visit(390, '/admin/login#recovery=' + reset.properties.hashed_token)
+  await recovery.getByText('New password', { exact: true }).waitFor()
+  assert.equal(new URL(recovery.url()).hash, '')
+  await fill(recovery, 'Password', randomUUID() + 'aX9!')
+  await button(recovery, 'Update password').click()
+  await recovery.waitForURL('**/admin/dashboard')
+  await button(recovery, 'Toggle sidebar').click()
+  await button(recovery, 'Logout').click()
+  await recovery.waitForURL('**/admin/login')
+  assert.deepEqual(failures, [])
+  console.log('Password recovery in another tab and mobile logout passed')
+}
+
+async function parallelCheckout() {
+  const gift = {
+    id: randomUUID(),
+    title: 'Test gift ' + token,
+    kind: 'gift',
+    product_id: 'fries',
+    starts: new Date(Date.now() - 60000).toISOString(),
+    ends: new Date(Date.now() + 600000).toISOString(),
+    active: true,
+    max_uses: 1,
+  }
+  const payload = {
+    name: 'Local test ' + token,
+    phone,
+    currency: 'INR',
+    method: 'delivery',
+    address: 'Local test only',
+    total: 49,
+    lines: [{ id: 'fries', kind: 'product', qty: 1, price: 49 }],
+  }
+  const place = (key) => result(anon.rpc('place_order', { payload: { ...payload, key } }))
+  await result(db.from('promotions').insert(gift))
+  try {
+    const key = randomUUID()
+    const receipts = await Promise.all([place(key), place(key), place(key)])
+    assert.equal(new Set(receipts.map((r) => r.id)).size, 1)
+    const others = await Promise.all([place(randomUUID()), place(randomUUID()), place(randomUUID())])
+    // The browser order and four distinct deliveries exhaust the phone limit.
+    await assert.rejects(place(randomUUID()), /Too many orders/)
+    const confirmed = await Promise.all(
+      [receipts[0], ...others].map(({ id }) =>
+        result(db.from('orders').update({ status: 'Confirmed' }).eq('id', id).select('gift_awarded').single()),
+      ),
+    )
+    assert.equal(confirmed.filter((r) => r.gift_awarded).length, 1)
+    console.log('Concurrent retries, phone rate limit and single gift under simultaneous confirmations passed')
+  } finally {
+    await result(db.from('promotions').delete().eq('id', gift.id))
+  }
+}
+try {
+  await run()
+  await parallelCheckout()
+} catch (e) {
+  for (const [i, context] of (browser?.contexts() || []).entries()) {
+    const page = context.pages()[0]
+    if (page) await snap(page, 'failure-' + i).catch(() => {})
+  }
+  console.error(failures, e.message?.slice(0, 650))
+  process.exitCode = 1
 } finally {
-  await browser.close()
+  await browser?.close()
+  await server?.close()
+  if (settings) await result(db.from('settings').update(settings).eq('id', 1))
+  if (booking) await result(db.from('booking_settings').update(booking).eq('id', 1))
+  const testProduct = await result(db.from('products').select('image').eq('name', productName).maybeSingle())
+  if (testProduct?.image.includes('/menu-images/'))
+    await result(db.storage.from('menu-images').remove([testProduct.image.split('/').pop()]))
+  await result(
+    db
+      .from('orders')
+      .delete()
+      .eq('name', 'Local test ' + token)
+      .eq('phone', phone),
+  )
+  await result(db.from('combos').delete().eq('name', comboName))
+  await result(db.from('products').delete().eq('name', productName))
+  if (uid) await result(db.auth.admin.deleteUser(uid))
 }
