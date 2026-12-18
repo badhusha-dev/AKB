@@ -9,7 +9,7 @@ import Panel from '../../components/Panel.vue'
 import Quantity from '../../components/Quantity.vue'
 import { useCatalog } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
-import { weekdays, link, when } from '../../utils/format.js'
+import { weekdays, link, when, clock } from '../../utils/format.js'
 
 const route = useRoute(),
   router = useRouter(),
@@ -91,14 +91,14 @@ function addSelected() {
               <b>{{ store.status }}</b>
               <p v-for="day in store.data.hours" :key="day.id">
                 {{ weekdays[day.id] }} ·
-                {{ day.working ? day.opens.slice(0, 5) + ' – ' + day.closes.slice(0, 5) : 'Closed' }}
+                {{ day.working ? clock(day.opens) + ' – ' + clock(day.closes) : 'Closed' }}
               </p>
               <p
                 v-for="d in store.data.exceptions.filter((x) => x.day >= when(new Date()).slice(0, 10))"
                 :key="d.id"
               >
                 {{ d.day }} · {{ d.label }}
-                {{ d.working ? d.opens.slice(0, 5) + ' – ' + d.closes.slice(0, 5) : 'Closed' }}
+                {{ d.working ? clock(d.opens) + ' – ' + clock(d.closes) : 'Closed' }}
               </p>
             </div>
           </div>

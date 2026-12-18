@@ -4,7 +4,7 @@ import { useOrders } from '../../stores/orders.js'
 import { useCatalog } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
 import { download, ordersCSV } from '../../utils/export.js'
-import { statuses, payments, when, localTime, toUTC, money } from '../../utils/format.js'
+import { statuses, payments, when, datedRange, localTime, toUTC, money } from '../../utils/format.js'
 const orders = useOrders(),
   store = useCatalog(),
   cart = useCart()
@@ -80,7 +80,7 @@ const print = () => window.print()
     <article class="box receipt">
       <small>{{ store.info.name }} · {{ when(order.created_at) }} IST</small>
       <h2>{{ order.id }} · {{ order.name }}</h2>
-      <p>+{{ order.phone }} · {{ order.method }} · {{ when(order.scheduled_at) }}</p>
+      <p>+{{ order.phone }} · {{ order.method }} · {{ when(order.scheduled_at, order.scheduled_until) }}</p>
       <p v-if="order.address">{{ order.address }} {{ order.landmark }}</p>
       <p v-if="order.instructions">Instructions · {{ order.instructions }}</p>
       <p>{{ order.status }} · {{ order.payment }}</p>
@@ -130,15 +130,15 @@ const print = () => window.print()
           </select></label
         >
         <label
-          >Scheduled date and time (IST)<select v-model="draft.scheduled_at">
+          >Preferred time range (IST)<select v-model="draft.scheduled_at">
             <option value="">As soon as possible</option>
             <option
               v-if="order.scheduled_at && !available.includes(localTime(order.scheduled_at))"
               :value="localTime(order.scheduled_at)"
             >
-              {{ when(order.scheduled_at) }}
+              {{ when(order.scheduled_at, order.scheduled_until) }}
             </option>
-            <option v-for="slot in available" :key="slot" :value="slot">{{ slot.replace('T', ' ') }}</option>
+            <option v-for="slot in available" :key="slot" :value="slot">{{ datedRange(slot, store.schedule[order.method].ends[slot]) }}</option>
           </select></label
         >
       </div>
@@ -193,7 +193,7 @@ const print = () => window.print()
         ><small>{{ row.phone }} · {{ when(row.created_at) }}</small>
       </div>
       <div>
-        {{ row.method }} · {{ when(row.scheduled_at)
+        {{ row.method }} · {{ when(row.scheduled_at, row.scheduled_until)
         }}<small>{{ row.order_items.map((i) => i.qty + ' × ' + i.name).join(', ') }}</small>
       </div>
       <div :class="{ pending: row.status === statuses[0] }">

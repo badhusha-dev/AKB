@@ -121,6 +121,6 @@ export function validate(payload, schedule) {
   if (!/^91[6-9]\d{9}$/.test(payload.phone)) return 'Enter a valid 10-digit Indian mobile number.'
   if (payload.method === 'delivery' && !payload.address) return 'Enter a delivery address.'
   if (!schedule || !(payload.slot ? schedule.slots.includes(payload.slot) : schedule.now))
-    return 'Select an available date and time.'
+    return 'Select an available time range.'
   return ''
 }

@@ -5,6 +5,7 @@ import { Store, Bike } from 'lucide-vue-next'
 import { useCart } from '../../stores/cart.js'
 import { useCatalog } from '../../stores/catalog.js'
 import { checkoutData, validate } from '../../utils/pricing.js'
+import { bookingDay, timeRange } from '../../utils/format.js'
 import { submit } from '../../services/orders.js'
 import { whatsapp } from '../../services/whatsapp.js'
 import Icon from '../../components/Icon.vue'
@@ -16,20 +17,23 @@ const cart = useCart(),
   router = useRouter(),
   c = cart.customer
 const busy = ref(false),
-  error = ref(''),
-  day = ref(c.slot.slice(0, 10))
+  error = ref('')
 const schedule = computed(() => store.schedule[c.method])
-const dates = computed(() => [...new Set(schedule.value.slots.map((t) => t.slice(0, 10)))])
-const times = computed(() => schedule.value.slots.filter((t) => t.startsWith(day.value)))
+const ranges = computed(() => schedule.value.slots.map((start) => ({
+  start,
+  label: bookingDay(start, store.now) + ' · ' + timeRange(start, schedule.value.ends[start]),
+})))
 watch(
   () => c.method,
   () => {
-    day.value = ''
     c.slot = ''
     error.value = ''
   },
 )
-const body = () => checkoutData(cart.order, c, store.info.currency)
+const body = () => ({
+  ...checkoutData(cart.order, c, store.info.currency),
+  slotEnd: schedule.value.ends[c.slot] || null,
+})
 
 // Reuse a key across transient failures without persisting personal details.
 let pending
@@ -121,22 +125,23 @@ async function place() {
           <label>Landmark (optional)<input v-model="c.landmark" maxlength="150" /></label>
         </template>
         <p v-else>Pick up at {{ store.info.address }}</p>
-        <p v-if="!schedule.now && !dates.length" class="error">
+        <p v-if="!schedule.now && !ranges.length" class="error">
           No {{ c.method }} times available. {{ store.status }}.
         </p>
         <div v-else class="time-choice">
-          <label
-            >Preferred date<select v-model="day" :required="!schedule.now" @change="c.slot = ''">
-              <option value="">{{ schedule.now ? 'As soon as possible' : 'Choose date' }}</option>
-              <option v-for="date in dates" :key="date">{{ date }}</option>
-            </select></label
-          >
-          <label v-if="day"
-            >Time (IST)<select v-model="c.slot" required>
-              <option value="">Choose time</option>
-              <option v-for="time in times" :key="time" :value="time">{{ time.slice(11) }}</option>
-            </select></label
-          >
+          <label>Preferred time range (IST)
+            <select v-model="c.slot" :required="!schedule.now">
+              <option value="" :disabled="!schedule.now">
+                {{ schedule.now ? 'As soon as possible' : 'Choose a time range' }}
+              </option>
+              <option v-if="c.slot && !schedule.ends[c.slot]" :value="c.slot" disabled>
+                Unavailable · Choose another range
+              </option>
+              <option v-for="range in ranges" :key="range.start" :value="range.start">
+                {{ range.label }}
+              </option>
+            </select>
+          </label>
         </div>
         <label
           >Special instructions (optional)<textarea
@@ -153,7 +158,7 @@ async function place() {
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <button
         class="btn whatsapp-btn"
-        :disabled="busy || cart.order.unavailable || cart.order.minimum || (!schedule.now && !dates.length)"
+        :disabled="busy || cart.order.unavailable || cart.order.minimum || (!schedule.now && !ranges.length)"
       >
         <Icon name="whatsapp" :size="23" />{{ busy ? 'Checking order…' : 'Place Order on WhatsApp' }}
       </button>

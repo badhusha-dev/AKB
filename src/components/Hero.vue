@@ -8,6 +8,7 @@ const lowestComboPrice = computed(() =>
 )
 const headline = computed(() => store.info.headline.split(/(?<=\.)\s+|\n/))
 import Icon from './Icon.vue'
+import { datedRange } from '../utils/format.js'
 defineEmits(['menu', 'combos'])
 </script>
 
@@ -101,7 +102,7 @@ defineEmits(['menu', 'combos'])
             v-if="store.status !== 'Open Now' && store.schedule.next && !store.schedule.paused"
             class="text-sm mt-1 text-zinc-300"
           >
-            Opens At {{ store.schedule.next.slice(0, 16).replace('T', ' ') }} IST
+            Opens At {{ datedRange(store.schedule.next) }} IST
           </p>
         </div>
       </div>

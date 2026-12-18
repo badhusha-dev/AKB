@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { Plus, Pencil, Trash2, Archive } from 'lucide-vue-next'
 import { useCatalog, resources } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
-import { localTime, toUTC, phone, weekdays, when } from '../../utils/format.js'
+import { localTime, toUTC, phone, weekdays, when, clock } from '../../utils/format.js'
 import Field from '../../components/Field.vue'
 import { fields, labels } from './fields.js'
 
@@ -59,7 +59,7 @@ function list(t) {
 function summary(t, row) {
   if (t === 'hours' || t === 'exceptions')
     return row.working
-      ? row.opens.slice(0, 5) + ' – ' + row.closes.slice(0, 5) + (row.closes <= row.opens ? ' (+1 day)' : '')
+      ? clock(row.opens) + ' – ' + clock(row.closes) + (row.closes <= row.opens ? ' (+1 day)' : '')
       : 'Closed'
   if (t === 'bookings')
     return row.mode + ' · ' + row.interval_minutes + ' minute slots · ' + row.days_ahead + ' days ahead'

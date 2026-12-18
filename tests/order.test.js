@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { checkoutData, readCart, summarize, catalog, validate } from '../src/utils/pricing.js'
-import { localTime, toUTC } from '../src/utils/format.js'
+import { localTime, toUTC, timeRange, when, bookingDay } from '../src/utils/format.js'
 import { whatsapp } from '../src/services/whatsapp.js'
 import { ordersCSV } from '../src/utils/export.js'
 
@@ -81,6 +81,19 @@ test('pickup strips address, validates phone, and uses the server WhatsApp desti
     assert.ok(message.includes(expected))
   assert.doesNotMatch(message, /Private/)
 })
+test('preferred ranges use IST dates, noon and midnight across days', () => {
+  assert.equal(timeRange('2026-12-19T11:45', '2026-12-19T12:00'), '11:45 AM – 12:00 PM')
+  assert.equal(timeRange('2026-12-19T23:45', '2026-12-20T00:00'), '11:45 PM – 12:00 AM')
+  assert.equal(when('2026-12-19T12:30Z', '2026-12-19T12:45Z'), '2026-12-19 · 6:00 PM – 6:15 PM')
+  assert.equal(when(null), 'As soon as possible')
+  const now = Date.parse('2026-12-18T18:29Z')
+  assert.equal(bookingDay('2026-12-19T00:00', now), 'Tomorrow')
+  assert.equal(bookingDay('2026-12-19T00:00', now + 60000), 'Today')
+  const receipt = { ...order, restaurant: 'AKB', delivery_fee: 0, whatsapp: '917530073703' }
+  const msg = whatsapp(receipt, { method: 'pickup', slot: '2026-12-19T18:00', slotEnd: '2026-12-19T18:15' })
+  assert.match(new URL(msg).searchParams.get('text'), /6:00 PM – 6:15 PM IST/)
+})
+
 test('Indian midnight and CSV formula protection', () => {
   assert.equal(localTime('2026-12-18T19:00:00Z'), '2026-12-19T00:30')
   assert.equal(toUTC('2026-12-19T00:30'), '2026-12-18T19:00:00.000Z')

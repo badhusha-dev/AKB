@@ -1,4 +1,4 @@
-import { phone, money } from '../utils/format.js'
+import { phone, money, timeRange } from '../utils/format.js'
 
 export function whatsapp(receipt, customer) {
   const fmt = (value) => money(value, receipt.currency)
@@ -32,7 +32,7 @@ export function whatsapp(receipt, customer) {
       ? ['📍 Address: ' + customer.address, ...(customer.landmark ? ['Landmark: ' + customer.landmark] : [])]
       : []),
     ...(customer.slot
-      ? ['📅 Date: ' + customer.slot.slice(0, 10), '⏰ Time: ' + customer.slot.slice(11) + ' IST']
+      ? ['📅 Date: ' + customer.slot.slice(0, 10), '⏰ Preferred time range: ' + timeRange(customer.slot, customer.slotEnd) + ' IST']
       : ['Time: As soon as possible']),
     ...(customer.instructions ? ['📝 Instructions: ' + customer.instructions] : []),
     ...(receipt.gift_pending ? ['Please check gift eligibility on confirmation.'] : []),

@@ -15,6 +15,7 @@ export function ordersCSV(rows) {
     'id',
     'created_at',
     'scheduled_at',
+    'scheduled_until',
     'name',
     'phone',
     'method',
