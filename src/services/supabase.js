@@ -18,7 +18,10 @@ function configured() {
 export const supabase = configured()
   ? createClient(url, key, {
       auth: {
-        flowType: 'pkce',
+        // This browser-only app handles recovery on /admin/login. Supabase's
+        // default email may open in a different tab from the reset request.
+        flowType: 'implicit',
+        detectSessionInUrl: false,
         storage: window.sessionStorage,
         persistSession: true,
         autoRefreshToken: true,

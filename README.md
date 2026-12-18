@@ -27,13 +27,13 @@ Set the Auth **Site URL** to the production HTTPS origin. Add the exact producti
 - `http://127.0.0.1:5173/admin/login`
 - `http://127.0.0.1:4173/admin/login`
 
-Add the exact login URL of any trusted preview used for testing. Configure mail delivery for staff. In the **Reset Password** email template use this link so recovery can open in a different browser tab.
+Add the exact login URL of a trusted preview, such as `https://develop--akb-shawarma-spot.netlify.app/admin/login`, when using it for testing. The default Supabase password reset email works without editing its template. Configure custom SMTP for delivery to staff outside your Supabase team. With custom SMTP you can optionally use this link in the **Reset Password** email template.
 
 ```html
 <a href="{{ .RedirectTo }}#recovery={{ .TokenHash }}">Choose a new password</a>
 ```
 
-The login page removes the fragment, verifies the one-time token with Supabase and checks the admin role. The Auth session survives page refreshes in the same tab. Log out on shared devices.
+The login page removes the URL fragment, verifies the recovery session or one-time token with Supabase and checks the admin role before showing the new password form. The Auth session survives page refreshes in the same tab. Log out on shared devices.
 
 ## 2. Run locally
 

@@ -21,12 +21,11 @@ watch(
 onMounted(async () => {
   // The email may open in a different tab from the original reset request.
   const hash = new URLSearchParams(location.hash.slice(1))
-  const token = hash.get('recovery')
-  if (!token) return
+  if (!hash.has('recovery') && !hash.has('access_token') && !hash.has('error')) return
   busy.value = true
   await router.replace('/admin/login')
   try {
-    await redeemRecovery(token)
+    await redeemRecovery(hash)
     auth.recovery = await auth.check()
   } catch {
     auth.recovery = false
@@ -41,7 +40,7 @@ async function submit() {
   try {
     if (forgot.value) {
       await recover(email.value.trim())
-      message.value = 'Check your email. Open the reset link in this browser.'
+      message.value = 'Check your email for a link to choose a new password.'
       return
     }
     if (auth.recovery) {

@@ -79,6 +79,7 @@ async function run() {
   await admin.waitForURL('**/admin/dashboard')
   await admin.reload()
   await admin.getByText('Restaurant overview').waitFor()
+  if (process.argv.includes('--auth-only')) return checkRecovery()
   await admin.getByText('● Live').waitFor()
   await snap(admin, 'dashboard')
   console.log('Admin authorization, non-admin rejection and restored session passed')
@@ -192,18 +193,34 @@ async function run() {
   console.log(
     'Cart persistence, pickup checkout, WhatsApp retry, realtime orders, confirmation, charts and responsive layouts passed',
   )
-  const reset = await result(db.auth.admin.generateLink({ type: 'recovery', email }))
-  const recovery = await visit(390, '/admin/login#recovery=' + reset.properties.hashed_token)
-  await recovery.getByText('New password', { exact: true }).waitFor()
-  assert.equal(new URL(recovery.url()).hash, '')
-  await fill(recovery, 'Password', randomUUID() + 'aX9!')
-  await button(recovery, 'Update password').click()
-  await recovery.waitForURL('**/admin/dashboard')
-  await button(recovery, 'Toggle sidebar').click()
-  await button(recovery, 'Logout').click()
-  await recovery.waitForURL('**/admin/login')
+  await checkRecovery()
+}
+
+async function checkRecovery() {
+  for (const template of ['default', 'custom']) {
+    const reset = await result(db.auth.admin.generateLink({ type: 'recovery', email }))
+    let fragment = '#recovery=' + reset.properties.hashed_token
+    if (template === 'default') {
+      const verify = new URL('/auth/v1/verify', env.API_URL)
+      verify.searchParams.set('token', reset.properties.hashed_token)
+      verify.searchParams.set('type', 'recovery')
+      const redirect = await fetch(verify, { redirect: 'manual', headers: { apikey: env.ANON_KEY } })
+      fragment = new URL(redirect.headers.get('location')).hash
+      assert.ok(fragment.includes('type=recovery') && fragment.includes('access_token='))
+    }
+    const recovery = await visit(390, '/admin/login' + fragment)
+    await recovery.getByText('New password', { exact: true }).waitFor()
+    assert.ok(!new URL(recovery.url()).hash)
+    await fill(recovery, 'Password', randomUUID() + 'aX9!')
+    await button(recovery, 'Update password').click()
+    await recovery.waitForURL('**/admin/dashboard')
+    await button(recovery, 'Toggle sidebar').click()
+    await button(recovery, 'Logout').click()
+    await recovery.waitForURL('**/admin/login')
+    await recovery.context().close()
+    console.log('Password recovery and mobile logout passed for ' + template + ' template')
+  }
   assert.deepEqual(failures, [])
-  console.log('Password recovery in another tab and mobile logout passed')
 }
 
 async function parallelCheckout() {
@@ -248,7 +265,7 @@ async function parallelCheckout() {
 }
 try {
   await run()
-  await parallelCheckout()
+  if (!process.argv.includes('--auth-only')) await parallelCheckout()
 } catch (e) {
   for (const [i, context] of (browser?.contexts() || []).entries()) {
     const page = context.pages()[0]

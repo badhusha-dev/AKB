@@ -7,8 +7,7 @@ export const useAuth = defineStore('auth', () => {
   const user = ref(null),
     error = ref(''),
     recovery = ref(false)
-  supabase?.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY') recovery.value = true
+  supabase?.auth.onAuthStateChange((_event, session) => {
     if (!session) {
       user.value = null
       recovery.value = false
