@@ -2,9 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { checkoutData, readCart, summarize, catalog, validate } from '../src/utils/pricing.js'
-import { localTime, toUTC, timeRange, when, bookingDay } from '../src/utils/format.js'
+import { localTime, toUTC, timeRange, when, bookingDay, callNumbers } from '../src/utils/format.js'
 import { whatsapp } from '../src/services/whatsapp.js'
 import { ordersCSV } from '../src/utils/export.js'
+
+test('contact links omit blank and duplicate numbers and accept a second mobile', () => {
+  const phone = '919876543210'
+  assert.deepEqual(callNumbers({ phone, secondary: null }), [phone])
+  assert.deepEqual(callNumbers({ phone, secondary: '98765 43210' }), [phone])
+  assert.deepEqual(callNumbers({ phone, secondary: '+91 98765 43211' }), [phone, '919876543211'])
+})
 
 const categories = [{ id: 'cat', name: 'Fries', active: true }]
 const item = { id: 'fries', name: 'Fries', price: 49, active: true, category_id: 'cat' }

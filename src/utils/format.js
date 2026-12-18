@@ -42,6 +42,9 @@ export function phone(number) {
   const digits = String(number || '').replace(/\D/g, '')
   return digits.length === 10 ? '91' + digits : digits
 }
+export function callNumbers({ phone: primary, secondary }) {
+  return [...new Set([primary, secondary].map(phone).filter(Boolean))]
+}
 export const link = (value) => (/^https:\/\//i.test(value || '') ? value : undefined)
 export const statuses = [
   'Awaiting WhatsApp Confirmation',

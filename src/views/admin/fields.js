@@ -53,7 +53,7 @@ export const fields = {
     ['logo', 'Logo', 'image'],
     ['phone', 'Primary phone', 'tel'],
     ['whatsapp', 'WhatsApp number', 'tel'],
-    ['secondary', 'Secondary phone', 'optionalTel'],
+    ['secondary', 'Secondary mobile number (optional)', 'optionalTel'],
     ['address', 'Restaurant address'],
     ['maps_url', 'Google Maps URL', 'url'],
     ['instagram', 'Instagram URL', 'url'],

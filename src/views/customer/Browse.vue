@@ -9,7 +9,7 @@ import Panel from '../../components/Panel.vue'
 import Quantity from '../../components/Quantity.vue'
 import { useCatalog } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
-import { weekdays, link, when, clock } from '../../utils/format.js'
+import { weekdays, link, when, clock, localTime, callNumbers } from '../../utils/format.js'
 
 const route = useRoute(),
   router = useRouter(),
@@ -21,6 +21,12 @@ const selected = ref(null),
   quantity = ref(1)
 const detail = computed(() => store.menu.find((p) => p.id === selected.value))
 const info = computed(() => store.info)
+const workingDays = computed(() => store.data.hours.filter((day) => day.working))
+const today = computed(() => localTime(store.now).slice(0, 10))
+const specialOpenings = computed(() =>
+  store.data.exceptions.filter((day) => day.working && day.day >= today.value)
+    .sort((a, b) => a.day.localeCompare(b.day)),
+)
 function showDetails(item, qty) {
   selected.value = item.id
   quantity.value = qty
@@ -89,30 +95,21 @@ function addSelected() {
             <Clock3 />
             <div>
               <b>{{ store.status }}</b>
-              <p v-for="day in store.data.hours" :key="day.id">
-                {{ weekdays[day.id] }} ·
-                {{ day.working ? clock(day.opens) + ' – ' + clock(day.closes) : 'Closed' }}
+              <p v-for="day in workingDays" :key="day.id">
+                {{ weekdays[day.id] }} · {{ clock(day.opens) }} – {{ clock(day.closes) }}
               </p>
-              <p
-                v-for="d in store.data.exceptions.filter((x) => x.day >= when(new Date()).slice(0, 10))"
-                :key="d.id"
-              >
-                {{ d.day }} · {{ d.label }}
-                {{ d.working ? clock(d.opens) + ' – ' + clock(d.closes) : 'Closed' }}
+              <p v-for="d in specialOpenings" :key="d.id">
+                {{ d.day }} · {{ d.label }} {{ clock(d.opens) }} – {{ clock(d.closes) }}
               </p>
             </div>
           </div>
           <div>
             <Phone />
             <div>
-              <b>Call us</b
-              ><a
-                v-for="n in [info.phone, info.secondary].filter(Boolean)"
-                :key="n"
-                class="block"
-                :href="'tel:+' + n"
-                >+{{ n }}</a
-              >
+              <b>Call us</b>
+              <a v-for="n in callNumbers(info)" :key="n" class="block" :href="'tel:+' + n">
+                +{{ n }}
+              </a>
             </div>
           </div>
         </div>

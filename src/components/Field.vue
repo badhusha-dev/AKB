@@ -101,6 +101,7 @@ function add() {
     <input
       v-else
       :type="input"
+      :placeholder="type === 'optionalTel' ? '10 digits or include country code' : undefined"
       v-model="value"
       :step="['money', 'optionalMoney'].includes(type) ? '0.01' : undefined"
       :min="input === 'number' ? 0 : undefined"

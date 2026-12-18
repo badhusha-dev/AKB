@@ -63,7 +63,9 @@ function summary(t, row) {
       : 'Closed'
   if (t === 'bookings')
     return row.mode + ' · ' + row.interval_minutes + ' minute slots · ' + row.days_ahead + ' days ahead'
-  if (t === 'settings') return row.address + ' · WhatsApp +' + row.whatsapp
+  if (t === 'settings')
+    return row.address + ' · WhatsApp +' + row.whatsapp +
+      (row.secondary ? ' · Secondary mobile +' + row.secondary : ' · Secondary mobile not set')
   if (t === 'promotions')
     return (
       (row.starts ? when(row.starts) + ' – ' + when(row.ends) : 'Dates not set') + ' · ' + row.used + ' used'
@@ -126,6 +128,7 @@ function save() {
       if (typeof record[key] === 'string') record[key] = record[key].trim()
     }
     if (t === 'settings') {
+      if (record.secondary === record.phone) throw Error('Use a different secondary number or leave it blank.')
       record.currency = record.currency.toUpperCase()
       if (!Intl.supportedValuesOf('currency').includes(record.currency))
         throw Error('Choose a valid currency code.')
