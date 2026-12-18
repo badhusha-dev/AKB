@@ -19,10 +19,11 @@ const menu = catalog(categories, [item], [combo])
 const settings = { minimum: 50, delivery_fee: 20, free_above: 200 }
 const order = summarize({ fries: 2, combo: 1 }, menu, settings, [], 'delivery')
 
-test('setup and the initial migration are identical', () => {
+test('setup matches all migrations in order', () => {
   assert.equal(
     readFileSync('supabase/setup.sql', 'utf8'),
-    readFileSync('supabase/migrations/20261218000000_akb.sql', 'utf8'),
+    readFileSync('supabase/migrations/20261218000000_akb.sql', 'utf8') +
+      readFileSync('supabase/migrations/20261219000000_time_ranges.sql', 'utf8'),
   )
 })
 test('combos use discounted individual prices and track unavailable ingredients', () => {

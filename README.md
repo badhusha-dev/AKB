@@ -6,6 +6,8 @@ Customers can browse the menu, combine dishes and combos, choose pickup or deliv
 
 ## 1. Set up a new Supabase project
 
+For an existing AKB database installed before time ranges, apply only [the time range migration](supabase/migrations/20261219000000_time_ranges.sql). Scheduled orders keep their original start and end times. Existing orders with only a start time keep that time.
+
 1. Create an empty project. In its SQL editor run [supabase/setup.sql](supabase/setup.sql) **once** as the project owner. For a migration-managed project, use the [migration](supabase/migrations/20261218000000_akb.sql) with the Supabase CLI instead. These are identical installation paths. Running both would try to create the same objects twice.
 2. Verify that the public schema is available through the Data API. The seed creates seven dishes, ten combos with their recipes, five categories, weekly hours, booking rules, restaurant settings and a disabled free-fries offer. There are no sample orders or admin credentials.
 3. Check that the `supabase_realtime` publication includes `public.orders` and `public.catalog_version`. The installation adds them when the publication exists. If missing, enable replication for both tables. Menu changes publish a revision number so that even archived products disappear from open storefronts.
