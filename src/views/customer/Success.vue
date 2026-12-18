@@ -8,7 +8,7 @@ const cart = useCart(),
 <template>
   <section class="order-page empty-state">
     <template v-if="cart.receipt">
-      <p class="eyelabel">Awaiting WhatsApp Confirmation</p>
+      <p class="eyelabel">Pending</p>
       <h2>
         Order <em>{{ cart.receipt.id }}</em>
       </h2>

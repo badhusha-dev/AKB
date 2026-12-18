@@ -1,3 +1,5 @@
+import { statusLabel } from './orderStatus.js'
+
 export function download(name, data, csv = false) {
   const url = URL.createObjectURL(
     new Blob([csv ? '\uFEFF' + data : JSON.stringify(data, null, 2)], {
@@ -45,7 +47,7 @@ export function ordersCSV(rows) {
           cell(
             k === 'items'
               ? row.order_items.map((i) => i.qty + ' × ' + i.name + ' @ ' + i.unit_price).join(' | ')
-              : row[k],
+              : k === 'status' ? statusLabel(row) : row[k],
           ),
         )
         .join(','),

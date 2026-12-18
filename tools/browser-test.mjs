@@ -159,10 +159,15 @@ async function run() {
     (await result(db.from('orders').select('status').eq('phone', phone).single())).status,
     'Confirmed',
   )
-  await admin.locator('form select').first().selectOption('Completed')
+  for (const step of ['Preparing', 'Ready for Pickup']) {
+    await admin.locator('form select').first().selectOption(step)
+    await button(admin, 'Save changes').click()
+    await admin.locator('.receipt').getByText(step + ' · Unpaid').waitFor()
+  }
+  await admin.locator('form select').first().selectOption({ label: 'Picked Up' })
   await admin.locator('form select').nth(1).selectOption('Paid')
   await button(admin, 'Save changes').click()
-  await admin.locator('.receipt').getByText('Completed · Paid').waitFor()
+  await admin.locator('.receipt').getByText('Picked Up · Paid').waitFor()
   await admin.goto(url + '/admin/dashboard')
   await admin.getByText('₹257', { exact: true }).first().waitFor()
   await admin.locator('canvas').nth(5).waitFor()

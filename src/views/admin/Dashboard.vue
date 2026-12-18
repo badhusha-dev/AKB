@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import { useOrders } from '../../stores/orders.js'
 import { useCatalog } from '../../stores/catalog.js'
-import { localTime, statuses } from '../../utils/format.js'
+import { localTime } from '../../utils/format.js'
+import { statusLabel, statusLabels } from '../../utils/orderStatus.js'
 import SalesChart from '../../components/SalesChart.vue'
 const store = useCatalog(),
   orders = useOrders()
 const stats = computed(() => {
   const today = localTime(store.now).slice(0, 10)
-  const totals = Object.fromEntries(statuses.map((s) => [s, 0]))
+  const totals = Object.fromEntries(statusLabels.map((s) => [s, 0]))
   const sales = { daily: {}, weekly: {}, monthly: {} },
     products = new Map(),
     combos = new Map()
@@ -16,7 +17,7 @@ const stats = computed(() => {
     daily = 0,
     count = 0
   for (const order of orders.entries) {
-    totals[order.status]++
+    totals[statusLabel(order)]++
     const date = localTime(order.created_at).slice(0, 10)
     if (date === today) count++
     if (order.status !== 'Completed') continue
@@ -50,11 +51,7 @@ const stats = computed(() => {
     metrics: {
       "Today's orders": count,
       'Total orders': orders.entries.length,
-      'Pending WhatsApp': totals[statuses[0]],
-      Confirmed: totals.Confirmed,
-      Preparing: totals.Preparing,
-      Completed: totals.Completed,
-      Cancelled: totals.Cancelled,
+      ...totals,
       "Today's revenue": store.fmt(daily),
       'Total revenue': store.fmt(revenue),
       'Active products': store.menu.filter((i) => !i.parts).length,
@@ -76,7 +73,7 @@ const stats = computed(() => {
       </div>
       <div v-if="orders.entries.length" class="charts">
         <SalesChart type="doughnut" :data="stats.totals" title="Order statuses" />
-        <template v-if="stats.totals.Completed">
+        <template v-if="stats.totals.Delivered || stats.totals['Picked Up']">
           <SalesChart
             v-for="[period, values] in stats.sales"
             :key="period"

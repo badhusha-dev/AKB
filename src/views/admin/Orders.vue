@@ -4,7 +4,8 @@ import { useOrders } from '../../stores/orders.js'
 import { useCatalog } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
 import { download, ordersCSV } from '../../utils/export.js'
-import { statuses, payments, when, datedRange, localTime, toUTC, money } from '../../utils/format.js'
+import { payments, when, datedRange, localTime, toUTC, money } from '../../utils/format.js'
+import { pending, statusLabel, statusLabels, statusOptions } from '../../utils/orderStatus.js'
 const orders = useOrders(),
   store = useCatalog(),
   cart = useCart()
@@ -30,7 +31,7 @@ const list = computed(() =>
         o.archived === archived.value &&
         (!from.value || date >= from.value) &&
         (!until.value || date <= until.value) &&
-        (!status.value || o.status === status.value) &&
+        (!status.value || statusLabel(o) === status.value) &&
         (!payment.value || o.payment === payment.value) &&
         [o.name, o.phone, o.id].some((x) => x.toLowerCase().includes(query.value.trim().toLowerCase()))
       )
@@ -44,16 +45,23 @@ function open(row) {
     payment: row.payment,
     scheduled_at: row.scheduled_at ? localTime(row.scheduled_at) : '',
   }
+  originalStatus.value = row.status
   error.value = ''
   window.scrollTo(0, 0)
 }
+const originalStatus = ref('')
 async function save(archive = false) {
   const row = order.value
+  if (!archive && originalStatus.value !== row.status) {
+    open(row)
+    error.value = 'The order changed. Review the latest details before saving.'
+    return
+  }
   if (archive && !confirm((row.archived ? 'Restore ' : 'Archive ') + row.id + '?')) return
   if (
     !archive &&
     draft.value.status !== row.status &&
-    !confirm('Change ' + row.id + ' to ' + draft.value.status + '?')
+    !confirm('Change ' + row.id + ' to ' + statusLabel({ ...row, status: draft.value.status }) + '?')
   )
     return
   busy.value = true
@@ -62,7 +70,7 @@ async function save(archive = false) {
     const patch = archive
       ? { archived: !row.archived }
       : { ...draft.value, scheduled_at: toUTC(draft.value.scheduled_at) }
-    await orders.save(row.id, patch)
+    await orders.save(row.id, patch, row.status)
     if (archive) selected.value = ''
     else if (order.value) open(order.value)
     cart.notify('Order updated')
@@ -83,15 +91,15 @@ const print = () => window.print()
       <p>+{{ order.phone }} · {{ order.method }} · {{ when(order.scheduled_at, order.scheduled_until) }}</p>
       <p v-if="order.address">{{ order.address }} {{ order.landmark }}</p>
       <p v-if="order.instructions">Instructions · {{ order.instructions }}</p>
-      <p>{{ order.status }} · {{ order.payment }}</p>
-      <p v-if="order.status === statuses[0]" class="pending">
+      <p>{{ statusLabel(order) }} · {{ order.payment }}</p>
+      <p v-if="order.status === pending" class="pending">
         Checkout submission only. Verify the WhatsApp message before confirming.
       </p>
       <p v-if="order.gift_id">
         {{
           order.gift_awarded
             ? 'Free product awarded'
-            : order.status === statuses[0]
+            : order.status === pending
               ? 'Gift eligibility checked on confirmation'
               : 'No gift awarded'
         }}
@@ -114,13 +122,9 @@ const print = () => window.print()
     <form class="box" @submit.prevent="save()">
       <div class="form-grid">
         <label
-          >Order status<select v-model="draft.status">
-            <option
-              v-for="s in statuses"
-              :key="s"
-              :disabled="order.status === statuses[0] && ![statuses[0], 'Confirmed', 'Cancelled'].includes(s)"
-            >
-              {{ s }}
+          >Order status<select v-model="draft.status" :disabled="busy || statusOptions(order).length === 1">
+            <option v-for="s in statusOptions(order)" :key="s" :value="s">
+              {{ statusLabel({ status: s, method: order.method }) }}
             </option>
           </select></label
         >
@@ -171,7 +175,7 @@ const print = () => window.print()
       <input type="search" v-model="query" placeholder="Name, phone or order ID" aria-label="Search orders" />
       <select v-model="status" aria-label="Order status">
         <option value="">Any status</option>
-        <option v-for="s in statuses" :key="s">{{ s }}</option>
+        <option v-for="s in statusLabels" :key="s">{{ s }}</option>
       </select>
       <select v-model="payment" aria-label="Payment">
         <option value="">Any payment</option>
@@ -196,8 +200,8 @@ const print = () => window.print()
         {{ row.method }} · {{ when(row.scheduled_at, row.scheduled_until)
         }}<small>{{ row.order_items.map((i) => i.qty + ' × ' + i.name).join(', ') }}</small>
       </div>
-      <div :class="{ pending: row.status === statuses[0] }">
-        {{ row.status }}<small>{{ row.payment }} · {{ money(row.total, row.currency) }}</small>
+      <div :class="{ pending: row.status === pending }">
+        {{ statusLabel(row) }}<small>{{ row.payment }} · {{ money(row.total, row.currency) }}</small>
       </div>
     </button>
   </section>

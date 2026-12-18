@@ -25,9 +25,10 @@ export const useOrders = defineStore('orders', () => {
       loading.value = false
     }
   }
-  async function save(id, patch) {
-    await amend(id, patch)
+  async function save(id, patch, expectedStatus) {
+    const updated = await amend(id, patch, expectedStatus)
     await refresh()
+    if (!updated) throw Error('The order changed. Reopen it to review the latest details.')
   }
   function subscribe() {
     loading.value = true
@@ -36,7 +37,7 @@ export const useOrders = defineStore('orders', () => {
       .channel('admin-orders')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (change) => {
         if (change.eventType === 'INSERT')
-          cart.notify('New submission ' + change.new.id + ' · Awaiting WhatsApp')
+          cart.notify('New order ' + change.new.id + ' · Pending')
         refresh()
       })
       .subscribe((state) => {

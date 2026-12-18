@@ -46,14 +46,5 @@ export function callNumbers({ phone: primary, secondary }) {
   return [...new Set([primary, secondary].map(phone).filter(Boolean))]
 }
 export const link = (value) => (/^https:\/\//i.test(value || '') ? value : undefined)
-export const statuses = [
-  'Awaiting WhatsApp Confirmation',
-  'Confirmed',
-  'Preparing',
-  'Ready for Pickup',
-  'Out for Delivery',
-  'Completed',
-  'Cancelled',
-]
 export const payments = ['Unpaid', 'Paid', 'Refunded']
 export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
