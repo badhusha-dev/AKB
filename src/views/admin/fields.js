@@ -47,6 +47,11 @@ export const fields = {
     ['max_uses', 'Quantity limit (optional)', 'optionalNumber'],
     ['active', 'Enabled', 'check', false],
   ],
+  delivery_people: [
+    ['name', 'Delivery person name'],
+    ['phone', 'Mobile number', 'tel'],
+    ['active', 'Available for assignments', 'check', true],
+  ],
   settings: [
     ['name', 'Restaurant name'],
     ['tagline', 'Tagline'],
@@ -82,6 +87,7 @@ export const labels = {
   bookings: 'Booking settings',
   promotions: 'Offers & promotions',
   settings: 'Website settings',
+  delivery_people: 'Delivery team',
 }
 export const options = {
   mode: [

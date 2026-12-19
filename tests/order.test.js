@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { checkoutData, readCart, summarize, catalog, validate } from '../src/utils/pricing.js'
 import { localTime, toUTC, timeRange, when, bookingDay, callNumbers } from '../src/utils/format.js'
 import { whatsapp } from '../src/services/whatsapp.js'
@@ -29,9 +29,8 @@ const order = summarize({ fries: 2, combo: 1 }, menu, settings, [], 'delivery')
 test('setup matches all migrations in order', () => {
   assert.equal(
     readFileSync('supabase/setup.sql', 'utf8'),
-    readFileSync('supabase/migrations/20261218000000_akb.sql', 'utf8') +
-      readFileSync('supabase/migrations/20261219000000_time_ranges.sql', 'utf8') +
-      readFileSync('supabase/migrations/20261219000001_burger_description.sql', 'utf8'),
+    readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()
+      .map(f => readFileSync('supabase/migrations/' + f, 'utf8')).join(''),
   )
 })
 test('combos use discounted individual prices and track unavailable ingredients', () => {
@@ -88,6 +87,11 @@ test('pickup strips address, validates phone, and uses the server WhatsApp desti
   for (const expected of ['AKB-0001', 'Chilli & garlic', 'Self Pickup', 'Grand Total: ₹198', '2 × ₹49 = ₹98'])
     assert.ok(message.includes(expected))
   assert.doesNotMatch(message, /Private/)
+  for (const method of ['delivery', 'pickup']) {
+    const text = new URL(whatsapp(receipt, { ...body, method, address: 'Test Street' })).searchParams.get('text')
+    assert.doesNotMatch(text, /Subtotal:|Delivery charge:|Discount:/i)
+    assert.match(text, /Grand Total: ₹198/)
+  }
 })
 test('preferred ranges use IST dates, noon and midnight across days', () => {
   assert.equal(timeRange('2026-12-19T11:45', '2026-12-19T12:00'), '11:45 AM – 12:00 PM')

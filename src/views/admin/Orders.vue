@@ -9,6 +9,9 @@ import { pending, statusLabel, statusLabels, statusOptions } from '../../utils/o
 const orders = useOrders(),
   store = useCatalog(),
   cart = useCart()
+orders.refreshTeam()
+const assigned = (row) => orders.people.find(p => p.id === row.delivery_person_id)
+const choices = computed(() => orders.people.filter(p => p.active || p.id === order.value.delivery_person_id))
 const query = ref(''),
   from = ref(''),
   until = ref(''),
@@ -41,18 +44,19 @@ const list = computed(() =>
 function open(row) {
   selected.value = row.id
   draft.value = {
+    ...(row.method === 'delivery' ? { delivery_person_id: row.delivery_person_id ?? null } : {}),
     status: row.status,
     payment: row.payment,
     scheduled_at: row.scheduled_at ? localTime(row.scheduled_at) : '',
   }
-  originalStatus.value = row.status
+  original.value = { status: row.status, delivery_person_id: row.delivery_person_id }
   error.value = ''
   window.scrollTo(0, 0)
 }
-const originalStatus = ref('')
+const original = ref({})
 async function save(archive = false) {
   const row = order.value
-  if (!archive && originalStatus.value !== row.status) {
+  if (!archive && (original.value.status !== row.status || original.value.delivery_person_id !== row.delivery_person_id)) {
     open(row)
     error.value = 'The order changed. Review the latest details before saving.'
     return
@@ -70,7 +74,7 @@ async function save(archive = false) {
     const patch = archive
       ? { archived: !row.archived }
       : { ...draft.value, scheduled_at: toUTC(draft.value.scheduled_at) }
-    await orders.save(row.id, patch, row.status)
+    await orders.save(row.id, patch, original.value)
     if (archive) selected.value = ''
     else if (order.value) open(order.value)
     cart.notify('Order updated')
@@ -145,7 +149,22 @@ const print = () => window.print()
             <option v-for="slot in available" :key="slot" :value="slot">{{ datedRange(slot, store.schedule[order.method].ends[slot]) }}</option>
           </select></label
         >
+        <label v-if="order.method === 'delivery'">Delivery person
+          <select v-model="draft.delivery_person_id" :disabled="busy || !!orders.teamError">
+            <option :value="null">Unassigned</option>
+            <option v-for="p in choices" :key="p.id" :value="p.id">
+              {{ p.name }} · +{{ p.phone }}{{ p.active ? '' : ' (inactive)' }}
+            </option>
+          </select>
+        </label>
       </div>
+      <template v-if="order.method === 'delivery'">
+        <p v-if="orders.teamError" class="error">{{ orders.teamError }}</p>
+        <RouterLink v-else-if="!orders.people.some(p => p.active)" class="pending" to="/admin/settings">
+          Manage delivery team in Website Settings
+        </RouterLink>
+        <a v-if="assigned(order)" class="btn" :href="'tel:+' + assigned(order).phone">Call {{ assigned(order).name }}</a>
+      </template>
       <p class="error" v-if="error">{{ error }}</p>
       <div class="actions">
         <button :disabled="busy" class="btn primary">Save changes</button>
@@ -202,6 +221,7 @@ const print = () => window.print()
       </div>
       <div :class="{ pending: row.status === pending }">
         {{ statusLabel(row) }}<small>{{ row.payment }} · {{ money(row.total, row.currency) }}</small>
+        <small v-if="row.method === 'delivery'">Delivery · {{ assigned(row)?.name || (row.delivery_person_id ? 'Assigned' : 'Unassigned') }}</small>
       </div>
     </button>
   </section>

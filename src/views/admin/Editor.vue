@@ -3,16 +3,23 @@ import { computed, ref } from 'vue'
 import { Plus, Pencil, Trash2, Archive } from 'lucide-vue-next'
 import { useCatalog, resources } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
+import { useOrders } from '../../stores/orders.js'
+import { team } from '../../services/orders.js'
 import { localTime, toUTC, phone, weekdays, when, clock } from '../../utils/format.js'
 import Field from '../../components/Field.vue'
 import { fields, labels } from './fields.js'
 
 const props = defineProps({ section: String })
+const orders = useOrders()
+if (props.section === 'settings') orders.refreshTeam()
+const editors = { ...resources, delivery_people: team }
+const canArchive = (t) => ['products', 'combos', 'delivery_people'].includes(t)
 const store = useCatalog(),
   cart = useCart()
 const sections =
   props.section === 'schedule'
     ? ['hours', 'exceptions']
+    : props.section === 'settings' ? ['settings', 'delivery_people']
     : [props.section === 'offers' ? 'promotions' : props.section]
 const type = ref(''),
   form = ref(null),
@@ -42,7 +49,7 @@ function name(t, item) {
       : item.name || item.title || [item.day, item.label].join(' ')
 }
 function list(t) {
-  return store.data[t]
+  return (t === 'delivery_people' ? orders.people : store.data[t])
     .filter(
       (row) =>
         name(t, row).toLowerCase().includes(query.value.toLowerCase()) &&
@@ -57,6 +64,7 @@ function list(t) {
     .sort((a, b) => (t === 'exceptions' ? a.day.localeCompare(b.day) : (a.position ?? 0) - (b.position ?? 0)))
 }
 function summary(t, row) {
+  if (t === 'delivery_people') return '+' + row.phone
   if (t === 'hours' || t === 'exceptions')
     return row.working
       ? clock(row.opens) + ' – ' + clock(row.closes) + (row.closes <= row.opens ? ' (+1 day)' : '')
@@ -102,6 +110,7 @@ async function perform(operation) {
     await operation()
     form.value = null
     await store.refresh()
+    if (props.section === 'settings') await orders.refreshTeam()
     cart.notify('Changes saved')
   } catch (e) {
     error.value = e.message
@@ -142,13 +151,18 @@ function save() {
       record.combo_items = Object.entries(recipe.value)
         .filter(([, qty]) => qty > 0)
         .map(([product_id, qty]) => ({ product_id, qty }))
-    await resources[t].save(record)
+    if (t === 'delivery_people') {
+      if (!record.name || record.name.length > 80 || !record.phone) throw Error('Enter a name and valid mobile number.')
+      if (orders.people.some(p => p.id !== record.id && p.phone === record.phone))
+        throw Error('This mobile number is already on the delivery team.')
+    }
+    await editors[t].save(record)
   })
 }
 function remove(t, row) {
-  const archive = ['products', 'combos'].includes(t)
+  const archive = canArchive(t)
   if (!confirm((archive ? 'Archive ' : 'Delete ') + name(t, row) + '?')) return
-  perform(() => (archive ? resources[t].save({ ...row, active: false }) : resources[t].remove(row.id)))
+  perform(() => (archive ? editors[t].save({ ...row, active: false }) : editors[t].remove(row.id)))
 }
 function cancel() {
   form.value = null
@@ -227,7 +241,9 @@ function cancel() {
         </div>
         <p v-if="t === 'hours'">Asia/Kolkata · Overnight shifts close the next morning.</p>
         <p v-if="t === 'exceptions'">Set a holiday or replace weekly hours for one date.</p>
-        <p v-if="!list(t).length">No matching entries.</p>
+        <p v-if="t === 'delivery_people'">Only admins can see this list. Assign a team member in All Orders.</p>
+        <p v-if="t === 'delivery_people' && orders.teamError" class="error">{{ orders.teamError }}</p>
+        <p v-else-if="!list(t).length">{{ t === 'delivery_people' ? 'Add your first delivery person.' : 'No matching entries.' }}</p>
         <div class="record" v-for="item in list(t)" :key="item.id">
           <img v-if="item.image || item.logo" :src="item.image || item.logo" alt="" loading="lazy" />
           <div class="grow">
@@ -240,13 +256,13 @@ function cancel() {
             <Pencil :size="17" />
           </button>
           <button
-            v-if="editable(t) && (!['products', 'combos'].includes(t) || item.active)"
+            v-if="editable(t) && (!canArchive(t) || item.active)"
             class="icon-btn"
             :disabled="busy"
-            :aria-label="(['products', 'combos'].includes(t) ? 'Archive ' : 'Delete ') + name(t, item)"
+            :aria-label="(canArchive(t) ? 'Archive ' : 'Delete ') + name(t, item)"
             @click="remove(t, item)"
           >
-            <component :is="['products', 'combos'].includes(t) ? Archive : Trash2" :size="17" />
+            <component :is="canArchive(t) ? Archive : Trash2" :size="17" />
           </button>
         </div>
       </section>

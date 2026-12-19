@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '../services/supabase.js'
-import { listOrders, amend } from '../services/orders.js'
+import { listOrders, amend, team } from '../services/orders.js'
 import { useCart } from './cart.js'
 
 export const useOrders = defineStore('orders', () => {
@@ -25,8 +25,18 @@ export const useOrders = defineStore('orders', () => {
       loading.value = false
     }
   }
-  async function save(id, patch, expectedStatus) {
-    const updated = await amend(id, patch, expectedStatus)
+  const people = ref([])
+  const teamError = ref('')
+  async function refreshTeam() {
+    try {
+      people.value = (await team.list()).sort((a, b) => a.name.localeCompare(b.name))
+      teamError.value = ''
+    } catch (e) {
+      teamError.value = e.message
+    }
+  }
+  async function save(id, patch, expected) {
+    const updated = await amend(id, patch, expected)
     await refresh()
     if (!updated) throw Error('The order changed. Reopen it to review the latest details.')
   }
@@ -51,10 +61,11 @@ export const useOrders = defineStore('orders', () => {
     return () => {
       generation++
       entries.value = []
+      people.value = []
       clearInterval(poll)
       window.removeEventListener('focus', refresh)
       supabase.removeChannel(channel)
     }
   }
-  return { entries, error, loading, live, refresh, subscribe, save }
+  return { entries, error, loading, live, refresh, subscribe, save, people, teamError, refreshTeam }
 })
