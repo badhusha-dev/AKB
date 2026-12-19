@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { checkoutData, readCart, summarize, catalog, validate } from '../src/utils/pricing.js'
 import { localTime, toUTC, timeRange, when, bookingDay, callNumbers } from '../src/utils/format.js'
-import { whatsapp } from '../src/services/whatsapp.js'
+import { whatsapp, deliveryContactLink } from '../src/services/whatsapp.js'
 import { ordersCSV } from '../src/utils/export.js'
 
 test('contact links omit blank and duplicate numbers and accept a second mobile', () => {
@@ -93,6 +93,20 @@ test('pickup strips address, validates phone, and uses the server WhatsApp desti
     assert.match(text, /Grand Total: ₹198/)
   }
 })
+test('delivery contact goes to the customer only for the saved active assignment', () => {
+  const order = { id: 'AKB-0001', method: 'delivery', status: 'Out for Delivery', phone: '9876543210', delivery_person_id: 'a' }
+  const person = { id: 'a', active: true, name: 'A & B', phone: '9876543211' }
+  for (const desktop of [true, false]) {
+    const link = new URL(deliveryContactLink(order, person, 'AKB', desktop))
+    assert.equal(link.searchParams.get('phone') || link.pathname.slice(1), '919876543210')
+    const text = link.searchParams.get('text')
+    for (const value of ['AKB-0001', 'Out for Delivery', 'A & B', '+919876543211']) assert.ok(text.includes(value))
+  }
+  for (const change of [{ method: 'pickup' }, { status: 'Cancelled' }, { delivery_person_id: null }, { delivery_person_id: 'b' }])
+    assert.equal(deliveryContactLink({ ...order, ...change }, person, 'AKB'), '')
+  assert.equal(deliveryContactLink(order, { ...person, active: false }, 'AKB'), '')
+})
+
 test('WhatsApp links preserve emojis and show distance terms only for unpriced deliveries', () => {
   const receipt = { ...order, restaurant: 'AKB', currency: 'INR', whatsapp: '919876543210', delivery_fee: 0 }
   const customer = { method: 'delivery', name: 'A & B', phone: '9876543210', address: 'Street #2' }

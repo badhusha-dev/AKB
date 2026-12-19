@@ -1,5 +1,24 @@
 import { phone, money, timeRange } from '../utils/format.js'
 import { deliveryNote } from '../utils/pricing.js'
+import { statusLabel } from '../utils/orderStatus.js'
+
+export function useWhatsAppWeb() {
+  return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !matchMedia('(pointer: coarse)').matches
+}
+
+export function deliveryContactLink(order, person, restaurant, desktop = false) {
+  if (order.method !== 'delivery' || order.status === 'Cancelled' || !person?.active ||
+      !person.phone || !order.delivery_person_id || person.id !== order.delivery_person_id) return ''
+  const text = [
+    '🍔 *' + restaurant + '*',
+    'Order ID: ' + order.id,
+    'Status: ' + statusLabel(order),
+    '',
+    '🛵 Delivery person: ' + person.name,
+    '📱 Mobile: +' + phone(person.phone),
+  ].join('\n')
+  return messageLink(order.phone, text, desktop)
+}
 
 export function whatsapp(receipt, customer, { desktop = false, freeAbove } = {}) {
   const fmt = (value) => money(value, receipt.currency)
@@ -41,7 +60,11 @@ export function whatsapp(receipt, customer, { desktop = false, freeAbove } = {})
     '',
     '🙏 Thank you for choosing ' + receipt.restaurant + '!',
   ].join('\n')
-  const number = phone(receipt.whatsapp)
+  return messageLink(receipt.whatsapp, text, desktop)
+}
+
+function messageLink(recipient, text, desktop) {
+  const number = phone(recipient)
   const destination = desktop
     ? 'https://web.whatsapp.com/send?phone=' + number + '&text='
     : 'https://wa.me/' + number + '?text='

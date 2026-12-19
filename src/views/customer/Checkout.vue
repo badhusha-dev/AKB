@@ -7,7 +7,7 @@ import { useCatalog } from '../../stores/catalog.js'
 import { checkoutData, validate } from '../../utils/pricing.js'
 import { bookingDay, timeRange } from '../../utils/format.js'
 import { submit } from '../../services/orders.js'
-import { whatsapp } from '../../services/whatsapp.js'
+import { whatsapp, useWhatsAppWeb } from '../../services/whatsapp.js'
 import Icon from '../../components/Icon.vue'
 import Totals from '../../components/Totals.vue'
 import Cart from '../../components/Cart.vue'
@@ -68,7 +68,7 @@ async function place() {
     const receipt = await submit({ ...payload, key: await keyFor(payload) })
     cart.receipt = receipt
     cart.draft = whatsapp(receipt, payload, {
-      desktop: !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !matchMedia('(pointer: coarse)').matches,
+      desktop: useWhatsAppWeb(),
       freeAbove: store.info.free_above,
     })
     cart.clear()

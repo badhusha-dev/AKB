@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useOrders } from '../../stores/orders.js'
 import { useCatalog } from '../../stores/catalog.js'
 import { useCart } from '../../stores/cart.js'
+import { deliveryContactLink, useWhatsAppWeb } from '../../services/whatsapp.js'
 import { download, ordersCSV } from '../../utils/export.js'
 import { payments, when, datedRange, localTime, toUTC, money } from '../../utils/format.js'
 import { pending, statusLabel, statusLabels, statusOptions } from '../../utils/orderStatus.js'
@@ -24,6 +25,12 @@ const selected = ref(''),
   error = ref(''),
   busy = ref(false)
 const order = computed(() => orders.entries.find((o) => o.id === selected.value))
+const contactLink = computed(() => {
+  const row = order.value
+  if (!row || orders.teamError || busy.value || row.delivery_person_id !== draft.value.delivery_person_id ||
+      row.status !== draft.value.status) return ''
+  return deliveryContactLink(row, assigned(row), store.info.name, useWhatsAppWeb())
+})
 const fmt = (n) => money(n, order.value.currency)
 const available = computed(() => store.schedule[order.value.method].slots)
 const list = computed(() =>
@@ -164,12 +171,15 @@ const print = () => window.print()
           Manage delivery team in Website Settings
         </RouterLink>
         <a v-if="assigned(order)" class="btn" :href="'tel:+' + assigned(order).phone">Call {{ assigned(order).name }}</a>
+        <p v-if="draft.delivery_person_id && (draft.delivery_person_id !== order.delivery_person_id || draft.status !== order.status)">
+          Save changes before sharing the delivery contact.
+        </p>
       </template>
       <p class="error" v-if="error">{{ error }}</p>
       <div class="actions">
         <button :disabled="busy" class="btn primary">Save changes</button>
-        <a class="btn" target="_blank" rel="noopener noreferrer" :href="'https://wa.me/' + order.phone"
-          >WhatsApp</a
+        <a class="btn" target="_blank" rel="noopener noreferrer" :href="contactLink || 'https://wa.me/' + order.phone"
+          >{{ contactLink ? 'WhatsApp delivery contact to customer' : 'WhatsApp' }}</a
         >
         <button class="btn" type="button" @click="print">Print receipt</button>
         <button class="btn" type="button" @click="download(order.id + '.json', order)">Download</button>
