@@ -614,3 +614,6 @@ create trigger save_order_window before insert or update of scheduled_at on publ
   for each row execute function akb_private.save_window();
 do $$ begin perform public.availability(); end $$;
 commit;
+update public.products set description = 'Golden fried chicken and sauce in a soft bun.'
+where id = 'burger' and description = 'Golden fried chicken, crisp lettuce and sauce in a soft bun.'
+returning name, description, price;

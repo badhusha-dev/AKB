@@ -30,7 +30,8 @@ test('setup matches all migrations in order', () => {
   assert.equal(
     readFileSync('supabase/setup.sql', 'utf8'),
     readFileSync('supabase/migrations/20261218000000_akb.sql', 'utf8') +
-      readFileSync('supabase/migrations/20261219000000_time_ranges.sql', 'utf8'),
+      readFileSync('supabase/migrations/20261219000000_time_ranges.sql', 'utf8') +
+      readFileSync('supabase/migrations/20261219000001_burger_description.sql', 'utf8'),
   )
 })
 test('combos use discounted individual prices and track unavailable ingredients', () => {
