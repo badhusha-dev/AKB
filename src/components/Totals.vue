@@ -1,19 +1,24 @@
 <script setup>
+import { computed } from 'vue'
+import { deliveryNote } from '../utils/pricing.js'
 import { useCatalog } from '../stores/catalog.js'
 import { useCart } from '../stores/cart.js'
 const catalog = useCatalog(),
   cart = useCart()
+const note = computed(() =>
+  deliveryNote(cart.customer.method, cart.order.fee, cart.order.total, catalog.info?.free_above),
+)
 </script>
 <template>
   <div class="totals">
     <p>
       Subtotal <span>{{ catalog.fmt(cart.order.subtotal) }}</span>
     </p>
-    <p>
-      Discount <span>− {{ catalog.fmt(cart.order.discount) }}</span>
-    </p>
-    <p>
+    <p v-if="cart.order.fee > 0">
       Delivery charge <span>{{ catalog.fmt(cart.order.fee) }}</span>
+    </p>
+    <p v-else-if="note" class="items-start gap-2">
+      <span aria-hidden="true">🚚</span><span class="grow">{{ note }}</span>
     </p>
     <p class="total-row">
       Grand total <strong>{{ catalog.fmt(cart.order.total) }}</strong>

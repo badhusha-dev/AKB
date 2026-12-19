@@ -99,6 +99,12 @@ export function summarize(quantities, menu, settings, promos, method) {
   }
 }
 
+export function deliveryNote(method, fee, total, freeAbove) {
+  if (method !== 'delivery' || Number(fee) > 0) return ''
+  if (freeAbove && Number(total) >= Number(freeAbove)) return 'Free delivery'
+  return 'Delivery charges may apply based on distance.'
+}
+
 export function checkoutData(order, customer, currency) {
   const delivery = customer.method === 'delivery'
   return {

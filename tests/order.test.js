@@ -93,6 +93,25 @@ test('pickup strips address, validates phone, and uses the server WhatsApp desti
     assert.match(text, /Grand Total: ₹198/)
   }
 })
+test('WhatsApp links preserve emojis and show distance terms only for unpriced deliveries', () => {
+  const receipt = { ...order, restaurant: 'AKB', currency: 'INR', whatsapp: '919876543210', delivery_fee: 0 }
+  const customer = { method: 'delivery', name: 'A & B', phone: '9876543210', address: 'Street #2' }
+  for (const desktop of [true, false]) {
+    const link = new URL(whatsapp(receipt, customer, { desktop }))
+    assert.equal(link.hostname, desktop ? 'web.whatsapp.com' : 'wa.me')
+    assert.equal(link.searchParams.get('phone') || link.pathname.slice(1), receipt.whatsapp)
+    const text = link.searchParams.get('text')
+    for (const icon of ['🍔', '🆕', '🛒', '💰', '👤', '📱', '🛵', '📍', '⏰', '🙏']) assert.ok(text.includes(icon))
+    assert.match(text, /Delivery charges may apply based on distance/)
+    assert.match(text, /A & B/)
+    assert.doesNotMatch(text, /�|Discount:/)
+  }
+  const message = (r, c, options) => new URL(whatsapp(r, c, options)).searchParams.get('text')
+  assert.doesNotMatch(message(receipt, { ...customer, method: 'pickup' }), /distance|Free delivery/)
+  assert.doesNotMatch(message({ ...receipt, delivery_fee: 20 }, customer), /distance/)
+  assert.match(message(receipt, customer, { freeAbove: 100 }), /Free delivery/)
+})
+
 test('preferred ranges use IST dates, noon and midnight across days', () => {
   assert.equal(timeRange('2026-12-19T11:45', '2026-12-19T12:00'), '11:45 AM – 12:00 PM')
   assert.equal(timeRange('2026-12-19T23:45', '2026-12-20T00:00'), '11:45 PM – 12:00 AM')

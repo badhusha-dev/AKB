@@ -1,9 +1,21 @@
 <script setup>
+import { ref } from 'vue'
 import { useCart } from '../../stores/cart.js'
 import { useCatalog } from '../../stores/catalog.js'
 import Icon from '../../components/Icon.vue'
 const cart = useCart(),
   store = useCatalog()
+const manual = ref('')
+async function copyOrder() {
+  const text = new URL(cart.draft).searchParams.get('text')
+  try {
+    await navigator.clipboard.writeText(text)
+    manual.value = ''
+    cart.notify('Order copied. Paste it into WhatsApp.')
+  } catch {
+    manual.value = text
+  }
+}
 </script>
 <template>
   <section class="order-page empty-state">
@@ -20,6 +32,9 @@ const cart = useCart(),
         ><Icon name="whatsapp" />Retry WhatsApp</a
       >
       <p class="fine-print">Retrying uses this same order number. Keep this page open until sent.</p>
+      <button type="button" class="btn" @click="copyOrder">📋 Copy order message</button>
+      <textarea v-if="manual" class="w-full p-3" aria-label="Order message" rows="8" readonly
+        :value="manual" @focus="$event.target.select()"></textarea>
     </template>
     <p v-else>For privacy, order details are only available in the original checkout session.</p>
     <RouterLink to="/menu" class="text-amber-400">Back to menu</RouterLink>

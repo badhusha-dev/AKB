@@ -67,7 +67,10 @@ async function place() {
     if (issue) throw Error(issue)
     const receipt = await submit({ ...payload, key: await keyFor(payload) })
     cart.receipt = receipt
-    cart.draft = whatsapp(receipt, payload)
+    cart.draft = whatsapp(receipt, payload, {
+      desktop: !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !matchMedia('(pointer: coarse)').matches,
+      freeAbove: store.info.free_above,
+    })
     cart.clear()
     pending = null
     try {
