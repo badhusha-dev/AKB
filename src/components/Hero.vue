@@ -94,7 +94,7 @@ defineEmits(['menu', 'combos'])
             </a>
           </div>
           <p class="delivery flex items-center gap-2">
-            <span>{{ store.status }}</span>
+            <span>{{ tr(store.status) }}</span>
             <template v-if="store.info.delivery && !store.schedule.paused"
               ><Icon name="delivery" :size="25" /> Door Delivery Available</template
             >

@@ -1,5 +1,7 @@
 # AKB Shawarma Spot
 
+See [Customer experience upgrade](docs/customer-experience.md) for storefront configuration and deployment verification.
+
 A Vue 3 storefront and restaurant dashboard in one static Vite application. Pinia and Vue Router handle state and navigation. Supabase provides PostgreSQL, Auth, Storage and Realtime. The browser talks directly to Supabase through its JavaScript SDK. Netlify serves the built files.
 
 Customers can browse the menu, combine dishes and combos, choose pickup or delivery and submit a single WhatsApp order. No customer account or payment gateway is required. Staff use **/admin/login** to manage the restaurant, match each pending order to an incoming WhatsApp message and confirm it.

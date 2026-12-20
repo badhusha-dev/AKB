@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MapPin, Phone, Clock3 } from 'lucide-vue-next'
 import Discovery from '../../components/Discovery.vue'
-import { localized } from '../../i18n.js'
+import { localized, tr } from '../../i18n.js'
 import Hero from '../../components/Hero.vue'
 import Catalog from '../../components/Catalog.vue'
 import MenuGallery from '../../components/MenuGallery.vue'
@@ -58,8 +58,8 @@ function addSelected() {
       <div class="grid md:grid-cols-2 gap-4 mt-6">
         <article v-for="offer in store.offers" :key="offer.id" class="deal">
           <img v-if="offer.image" :src="offer.image" alt="" loading="lazy" />
-          <h3>{{ offer.title }}</h3>
-          <p>{{ offer.description }}</p>
+          <h3>{{ localized(offer, 'title') }}</h3>
+          <p>{{ localized(offer, 'description') }}</p>
           <b>{{
             offer.kind === 'gift'
               ? 'Gift on confirmation'
@@ -84,12 +84,12 @@ function addSelected() {
     <MenuGallery v-if="section === 'gallery'" />
     <section v-if="section === 'contact'" id="contact" class="contact">
       <div class="wrap">
-        <h2>Get in <em>touch</em></h2>
+        <h2>{{ tr('Get in touch') }}</h2>
         <div class="contact-list grid gap-6 md:grid-cols-3">
           <div>
             <MapPin />
             <div>
-              <b>Find us</b>{{ info.address }}
+              <b>{{ tr('Find us') }}</b>{{ info.address }}
               <a
                 v-for="field in ['maps_url', 'instagram', 'facebook']"
                 :key="field"
@@ -104,7 +104,7 @@ function addSelected() {
           <div>
             <Clock3 />
             <div>
-              <b>{{ store.status }}</b>
+              <b>{{ tr(store.status) }}</b>
               <p v-for="day in workingDays" :key="day.id">
                 {{ weekdays[day.id] }} · {{ clock(day.opens) }} – {{ clock(day.closes) }}
               </p>
@@ -116,7 +116,7 @@ function addSelected() {
           <div>
             <Phone />
             <div>
-              <b>Call us</b>
+              <b>{{ tr('Call us') }}</b>
               <a v-for="n in callNumbers(info)" :key="n" class="block" :href="'tel:+' + n">
                 +{{ n }}
               </a>

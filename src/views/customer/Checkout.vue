@@ -102,7 +102,7 @@ async function place() {
 <template>
   <Cart v-if="!cart.order.count" />
   <section v-else class="order-page checkout-page">
-    <h2>Check<em>out</em></h2>
+    <h2>{{ tr('Checkout') }}</h2>
     <form class="checkout" @submit.prevent="step < 3 ? advance() : place()" @input="error = ''">
       <div class="checkout-steps">
         <span v-for="(label, index) in ['Review your cart', 'Delivery details', 'Confirm order']"
@@ -110,8 +110,8 @@ async function place() {
       </div>
       <div v-if="step !== 2" class="summary">
         <div class="flex items-center justify-between">
-          <h3>Order summary</h3>
-          <RouterLink to="/cart" class="text-amber-400">Edit cart</RouterLink>
+          <h3>{{ tr('Order summary') }}</h3>
+          <RouterLink to="/cart" class="text-amber-400">{{ tr('Edit cart') }}</RouterLink>
         </div>
         <div v-if="step === 1" v-for="row in cart.order.lines" :key="'edit-' + row.id" class="checkout-review-line">
           <img v-if="store.menu.find(item => item.id === row.id)?.image" :src="store.menu.find(item => item.id === row.id).image" alt="" />
@@ -148,17 +148,17 @@ async function place() {
               autocomplete="street-address"
             ></textarea>
           </label>
-          <label>Landmark (optional)<input v-model="c.landmark" maxlength="150" /></label>
+          <label>{{ tr('Landmark (optional)') }}<input v-model="c.landmark" maxlength="150" /></label>
         </template>
         <p v-else>Pick up at {{ store.info.address }}</p>
         <p v-if="!schedule.now && !ranges.length" class="error">
           No {{ c.method }} times available. {{ store.status }}.
         </p>
         <div v-else class="time-choice">
-          <label>Preferred time range (IST)
+          <label>{{ tr('Preferred time range (IST)') }}
             <select v-model="c.slot" :required="!schedule.now">
               <option value="" :disabled="!schedule.now">
-                {{ schedule.now ? 'As soon as possible' : 'Choose a time range' }}
+                {{ tr(schedule.now ? 'As soon as possible' : 'Choose a time range') }}
               </option>
               <option v-if="c.slot && !schedule.ends[c.slot]" :value="c.slot" disabled>
                 Unavailable · Choose another range
@@ -170,7 +170,7 @@ async function place() {
           </label>
         </div>
         <label
-          >Special instructions (optional)<textarea
+          >{{ tr('Special instructions (optional)') }}<textarea
             v-model="c.instructions"
             rows="2"
             maxlength="300"

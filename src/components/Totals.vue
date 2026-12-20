@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../i18n.js'
 import { computed } from 'vue'
 import { deliveryNote } from '../utils/pricing.js'
 import { useCatalog } from '../stores/catalog.js'
@@ -12,16 +13,16 @@ const note = computed(() =>
 <template>
   <div class="totals">
     <p>
-      Subtotal <span>{{ catalog.fmt(cart.order.subtotal) }}</span>
+      {{ tr('Subtotal') }} <span>{{ catalog.fmt(cart.order.subtotal) }}</span>
     </p>
     <p v-if="cart.order.fee > 0">
-      Delivery charge <span>{{ catalog.fmt(cart.order.fee) }}</span>
+      {{ tr('Delivery charge') }} <span>{{ catalog.fmt(cart.order.fee) }}</span>
     </p>
     <p v-else-if="note" class="items-start gap-2">
-      <span aria-hidden="true">🚚</span><span class="grow">{{ note }}</span>
+      <span aria-hidden="true">🚚</span><span class="grow">{{ tr(note) }}</span>
     </p>
     <p class="total-row">
-      Grand total <strong>{{ catalog.fmt(cart.order.total) }}</strong>
+      {{ tr('Grand total') }} <strong>{{ catalog.fmt(cart.order.total) }}</strong>
     </p>
     <small v-if="cart.order.gift">Subject to confirmation · {{ cart.order.gift.title }}</small>
     <small v-if="cart.order.minimum" class="error"

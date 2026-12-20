@@ -1,8 +1,11 @@
 :root { --gold: #ffc107; }
 #home {
+  overflow-x: clip;
   background: #0d0d0d;
   font-family: "Plus Jakarta Sans Variable", "Noto Sans Tamil", sans-serif;
 }
+#home .filters { max-width: 100%; overflow-x: auto; }
+#home .welcome-panel, #home .discovery, #home .catalog { min-width: 0; }
 html[lang="ta-IN"] #home h1, html[lang="ta-IN"] #home h2 {
   font-family: "Noto Sans Tamil", sans-serif;
   letter-spacing: 0;

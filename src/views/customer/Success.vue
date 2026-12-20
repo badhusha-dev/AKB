@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from '../../i18n.js'
 import { ref } from 'vue'
 import { useCart } from '../../stores/cart.js'
 import { useCatalog } from '../../stores/catalog.js'
@@ -20,7 +21,7 @@ async function copyOrder() {
 <template>
   <section class="order-page empty-state">
     <template v-if="cart.receipt">
-      <p class="eyelabel">Pending</p>
+      <p class="eyelabel">{{ tr('Pending') }}</p>
       <h2>
         Order <em>{{ cart.receipt.id }}</em>
       </h2>
@@ -29,10 +30,10 @@ async function copyOrder() {
         confirm.
       </p>
       <a :href="cart.draft" target="_blank" rel="noopener noreferrer" class="btn whatsapp-btn"
-        ><Icon name="whatsapp" />Retry WhatsApp</a
+        ><Icon name="whatsapp" />{{ tr('Retry WhatsApp') }}</a
       >
       <p class="fine-print">Retrying uses this same order number. Keep this page open until sent.</p>
-      <button type="button" class="btn" @click="copyOrder">📋 Copy order message</button>
+      <button type="button" class="btn" @click="copyOrder">📋 {{ tr('Copy order message') }}</button>
       <textarea v-if="manual" class="w-full p-3" aria-label="Order message" rows="8" readonly
         :value="manual" @focus="$event.target.select()"></textarea>
     </template>
