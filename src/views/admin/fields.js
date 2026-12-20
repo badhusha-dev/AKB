@@ -18,9 +18,9 @@ const times = [
   ['closes', 'Closes', 'time', '03:00'],
 ]
 export const fields = {
-  products: [['name_ta', 'Tamil name'], ['description_ta', 'Tamil description', 'textarea'], ...sale, ['category_id', 'Category', 'category']],
-  categories: [['name', 'Name'], ['name_ta', 'Tamil name'], position, active],
-  combos: [...sale, ['name_ta', 'Tamil name'], ['description_ta', 'Tamil description', 'textarea'], ['recommended', 'Prioritize in recommendations', 'check', false]],
+  products: [['name_ta', 'Tamil name', 'text'], ['description_ta', 'Tamil description', 'textarea'], ...sale, ['category_id', 'Category', 'category']],
+  categories: [['name', 'Name'], ['name_ta', 'Tamil name', 'text'], position, active],
+  combos: [...sale, ['name_ta', 'Tamil name', 'text'], ['description_ta', 'Tamil description', 'textarea'], ['recommended', 'Prioritize in recommendations', 'check', false]],
   hours: times,
   exceptions: [['day', 'Special date', 'date'], ['label', 'Holiday or occasion', 'text'], ...times],
   bookings: [
@@ -35,7 +35,7 @@ export const fields = {
     ['slots', 'Specific time slots', 'times'],
   ],
   promotions: [
-    ['title_ta', 'Tamil title'],
+    ['title_ta', 'Tamil title', 'text'],
     ['description_ta', 'Tamil description', 'textarea'],
     ['title', 'Title'],
     ['description', 'Description', 'textarea'],
@@ -56,9 +56,9 @@ export const fields = {
   ],
   settings: [
     ['personalized', 'Personalized greetings', 'check', true],
-    ['welcome_en', 'Welcome message in English'],
-    ['welcome_ta', 'Welcome message in Tamil'],
-    ['headline_ta', 'Hero headline in Tamil'],
+    ['welcome_en', 'Welcome message in English', 'text'],
+    ['welcome_ta', 'Welcome message in Tamil', 'text'],
+    ['headline_ta', 'Hero headline in Tamil', 'text'],
     ['description_ta', 'Hero description in Tamil', 'textarea'],
     ['show_bestsellers', 'Show best sellers', 'check', true],
     ['ranking_days', 'Sales ranking period in days', 'number', 30],

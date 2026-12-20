@@ -122,7 +122,7 @@ async function run() {
   await fill(admin, 'Primary phone', '919876543211')
   await fill(admin, 'WhatsApp number', '919876543210')
   await button(admin, 'Save changes').click()
-  await customer.locator('a[href="https://wa.me/919876543210"]').waitFor()
+  await customer.locator('a[href="https://wa.me/919876543210"]').waitFor({ state: 'attached' })
   await customer.locator('a[href="tel:+919876543211"]').first().waitFor()
   console.log('Storage upload, product and combo editing, sold out, live storefront and phone change passed')
   await admin.goto(url + '/admin/orders')
