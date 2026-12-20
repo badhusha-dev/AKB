@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { tr } from '../i18n.js'
 import { X } from 'lucide-vue-next'
 
 defineProps({ title: String, drawer: Boolean })
@@ -22,7 +23,7 @@ onBeforeUnmount(() => modal.value.close())
       <button
         type="button"
         class="icon-btn panel-close"
-        :aria-label="'Close ' + title"
+        :aria-label="tr('Close {name}', { name: title })"
         @click="$emit('close')"
       >
         <X :size="21" />

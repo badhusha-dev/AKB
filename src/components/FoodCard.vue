@@ -40,7 +40,7 @@ onUnmounted(() => clearTimeout(timer))
     <button
       type="button"
       class="card-open flex flex-col text-left"
-      :aria-label="'View ' + item.name + ' details'"
+      :aria-label="tr('View {name} details', { name: localized(item) })"
       @click="emit('details', item, qty)"
     >
       <span class="food-photo" :class="{ loaded }">
@@ -60,7 +60,7 @@ onUnmounted(() => clearTimeout(timer))
       }}</span>
       <span class="food-flags"
         ><span :class="{ unavailable: item.sold_out }">{{ tr(item.sold_out ? 'Sold out' : 'Available') }}</span>
-        <b v-if="item.savings > 0">Save {{ store.fmt(item.savings) }}</b
+        <b v-if="item.savings > 0">{{ tr('Save {amount}', { amount: store.fmt(item.savings) }) }}</b
         ><b v-if="item.bestSeller || item.featured">{{ tr(item.bestSeller ? 'Best Seller' : 'Featured') }}</b></span
       >
     </button>
@@ -72,7 +72,7 @@ onUnmounted(() => clearTimeout(timer))
         :disabled="item.sold_out"
         :class="{ added }"
         @click="add"
-        :aria-label="'Add ' + item.name + ' to cart'"
+        :aria-label="tr('Add {name} to cart', { name: localized(item) })"
       >
         <template v-if="added"><Check :size="16" /> Added</template>
         <template v-else><Plus :size="16" /> {{ tr('Add') }}</template>

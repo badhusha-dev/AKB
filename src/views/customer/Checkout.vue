@@ -9,7 +9,7 @@ import { bookingDay, timeRange } from '../../utils/format.js'
 import { submit } from '../../services/orders.js'
 import { whatsapp, useWhatsAppWeb } from '../../services/whatsapp.js'
 import Icon from '../../components/Icon.vue'
-import { tr, i18n } from '../../i18n.js'
+import { tr, localized, i18n, customerLocale } from '../../i18n.js'
 import Quantity from '../../components/Quantity.vue'
 import Totals from '../../components/Totals.vue'
 import Cart from '../../components/Cart.vue'
@@ -32,7 +32,7 @@ const busy = ref(false),
 const schedule = computed(() => store.schedule[c.method])
 const ranges = computed(() => schedule.value.slots.map((start) => ({
   start,
-  label: bookingDay(start, store.now) + ' · ' + timeRange(start, schedule.value.ends[start]),
+  label: tr(bookingDay(start, store.now, customerLocale())) + ' · ' + timeRange(start, schedule.value.ends[start], customerLocale()),
 })))
 watch(
   () => c.method,
@@ -115,11 +115,11 @@ async function place() {
         </div>
         <div v-if="step === 1" v-for="row in cart.order.lines" :key="'edit-' + row.id" class="checkout-review-line">
           <img v-if="store.menu.find(item => item.id === row.id)?.image" :src="store.menu.find(item => item.id === row.id).image" alt="" />
-          <span class="grow">{{ tr(row.name) }} · {{ store.fmt(row.subtotal) }}</span>
+          <span class="grow">{{ localized(row) }} · {{ store.fmt(row.subtotal) }}</span>
           <Quantity :model-value="row.qty" :min="0" :name="row.name" @update:model-value="cart.change(row.id, $event)" />
         </div>
         <p v-for="row in (step === 3 ? cart.order.lines : [])" :key="row.id" class="flex justify-between gap-2">
-          <span>{{ row.qty }} × {{ row.name }} · {{ store.fmt(row.price) }}</span
+          <span>{{ row.qty }} × {{ localized(row) }} · {{ store.fmt(row.price) }}</span
           ><b>{{ store.fmt(row.subtotal) }}</b>
         </p>
         <Totals />
@@ -150,9 +150,9 @@ async function place() {
           </label>
           <label>{{ tr('Landmark (optional)') }}<input v-model="c.landmark" maxlength="150" /></label>
         </template>
-        <p v-else>Pick up at {{ store.info.address }}</p>
+        <p v-else>{{ tr('Pick up at {address}', { address: store.info.address }) }}</p>
         <p v-if="!schedule.now && !ranges.length" class="error">
-          No {{ c.method }} times available. {{ store.status }}.
+          {{ tr('No {method} times available. {status}.', { method: tr(c.method === 'delivery' ? 'Door Delivery' : 'Self Pickup'), status: tr(store.status) }) }}
         </p>
         <div v-else class="time-choice">
           <label>{{ tr('Preferred time range (IST)') }}
@@ -181,12 +181,11 @@ async function place() {
         <h3>{{ tr('Delivery details') }}</h3>
         <p>{{ c.name }} · {{ c.phone }}</p>
         <p>{{ tr(c.method === 'delivery' ? 'Door Delivery' : 'Self Pickup') }} · {{ c.method === 'delivery' ? c.address : store.info.address }}</p>
-        <p>{{ ranges.find(range => range.start === c.slot)?.label || 'As soon as possible' }}</p>
+        <p>{{ ranges.find(range => range.start === c.slot)?.label || tr('As soon as possible') }}</p>
         <p v-if="c.instructions">{{ c.instructions }}</p>
       </div>
       <p v-if="step === 3" class="fine-print">
-        Your contact and order details are saved by the restaurant to fulfil your order. Send the prefilled
-        WhatsApp message to request confirmation.
+        {{ tr("Send the prefilled WhatsApp message to request confirmation. The restaurant saves your contact and order details to fulfil your order.") }}
       </p>
       <p v-if="error" class="error" role="alert">{{ tr(error) }}</p>
       <button v-if="step > 1" type="button" class="btn" @click="step--; error = ''">{{ tr('Back') }}</button>

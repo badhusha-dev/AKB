@@ -1,4 +1,5 @@
 <script setup>
+import { tr, localized } from "../i18n.js"
 import { computed, ref } from 'vue'
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-vue-next'
 import { useCatalog } from '../stores/catalog.js'
@@ -29,7 +30,7 @@ function openPoster(poster) {
 
 <template>
   <section class="gallery wrap" aria-labelledby="gallery-title">
-    <h2 id="gallery-title">Menu <em>gallery</em></h2>
+    <h2 id="gallery-title">{{ tr("Menu gallery") }}</h2>
     <div class="grid gap-4 sm:grid-cols-2">
       <button
         v-for="poster in posters"
@@ -39,12 +40,12 @@ function openPoster(poster) {
         @click="openPoster(poster)"
       >
         <img :src="poster.original || poster.image" loading="lazy" alt="" />
-        <span class="grow">{{ poster.title }}<small>View full poster</small></span>
+        <span class="grow">{{ tr(poster.title) }}<small>{{ tr("View full poster") }}</small></span>
         <Maximize2 :size="20" />
       </button>
     </div>
-    <Panel v-if="selected" :title="selected.title" class="poster-panel" @close="selected = null">
-      <button class="icon-btn zoom" :aria-label="zoom ? 'Zoom out' : 'Zoom in'" @click="zoom = !zoom">
+    <Panel v-if="selected" :title="tr(selected.title)" class="poster-panel" @close="selected = null">
+      <button class="icon-btn zoom" :aria-label="zoom ? tr('Zoom out') : tr('Zoom in')" @click="zoom = !zoom">
         <component :is="zoom ? ZoomOut : ZoomIn" :size="20" />
       </button>
       <div class="poster-viewport" :class="{ zoomed: zoom }" @click="zoom = !zoom">
@@ -54,15 +55,15 @@ function openPoster(poster) {
             <img :src="store.info.logo" alt="" width="64" height="68" />
             <div>
               <b>{{ store.info.name }}</b>
-              <h2>{{ selected.title }}</h2>
+              <h2>{{ tr(selected.title) }}</h2>
             </div>
           </header>
           <ul>
             <li v-for="item of selected.items" :key="item.id">
               <div class="flex items-center justify-between gap-4">
-                <b>{{ item.name }}</b><strong>{{ store.fmt(item.price) }}</strong>
+                <b>{{ localized(item) }}</b><strong>{{ store.fmt(item.price) }}</strong>
               </div>
-              <p v-if="item.parts">{{ item.parts.map((p) => p.qty + ' × ' + p.name).join(' · ') }}</p>
+              <p v-if="item.parts">{{ item.parts.map((p) => p.qty + ' × ' + localized(p)).join(' · ') }}</p>
             </li>
           </ul>
           <p>{{ store.info.address }} · +{{ store.info.phone }}</p>

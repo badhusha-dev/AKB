@@ -62,6 +62,7 @@ async function run() {
   settings = await result(db.from('settings').select('whatsapp,phone').single())
   booking = await result(db.from('booking_settings').select('mode').single())
   await result(db.from('booking_settings').update({ mode: 'open' }).eq('id', 1))
+  if (process.argv.includes('--whatsapp-only')) return checkWhatsApp()
   assert.ok((await anon.from('orders').select()).error)
   assert.ok((await anon.from('admin_profiles').select()).error)
   assert.ok((await anon.from('products').update({ price: 1 }).eq('id', 'fries')).error)
@@ -84,7 +85,7 @@ async function run() {
   await snap(admin, 'dashboard')
   console.log('Admin authorization, non-admin rejection and restored session passed')
   const customer = await visit(390, '/')
-  const cards = customer.locator('.food-card')
+  const cards = customer.locator('#menu .food-card, #special-combos .food-card')
   await cards.first().waitFor()
   assert.equal(await cards.count(), 17)
   await snap(customer, 'mobile')
@@ -271,9 +272,46 @@ async function parallelCheckout() {
     await result(db.from('promotions').delete().eq('id', gift.id))
   }
 }
+async function checkWhatsApp() {
+  const restaurantPhone = '919876543210'
+  await result(db.from('settings').update({ whatsapp: restaurantPhone, delivery: true }).eq('id', 1))
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(12000)
+  await page.addInitScript(() => {
+    localStorage.setItem('akb-language', '"ta"')
+    if (!localStorage.getItem('akb-cart')) localStorage.setItem('akb-cart', '{"burger":2}')
+  })
+  const external = page.context().waitForEvent('request', { predicate: request => request.url().startsWith('https://wa.me/') })
+  await page.context().route('https://wa.me/**', route => route.fulfill({ body: 'WhatsApp handoff captured locally' }))
+  await page.goto(url + '/checkout')
+  await button(page, 'தொடரவும்').click()
+  await fill(page, 'முழுப் பெயர்', 'Local test ' + token)
+  await fill(page, 'மொபைல் எண்', phone)
+  await page.getByText('வீட்டு டெலிவரி', { exact: true }).click()
+  await fill(page, 'டெலிவரி முகவரி', 'Sample Street')
+  await button(page, 'தொடரவும்').click()
+  await button(page, 'வாட்ஸ்அப்பில் ஆர்டர் செய்யுங்கள்').click()
+  const handoff = new URL((await external).url())
+  await page.waitForURL('**/order-success')
+  const retry = await page.getByRole('link', { name: 'வாட்ஸ்அப்பை மீண்டும் திறக்கவும்' }).getAttribute('href')
+  assert.equal(retry, handoff.href)
+  assert.equal(handoff.pathname, '/' + restaurantPhone)
+  const message = handoff.searchParams.get('text')
+  assert.match(message, /புதிய ஆர்டர்/)
+  assert.match(message, /🍔/)
+  assert.match(message, /Fried Chicken Burger/)
+  assert.match(message, /Sample Street/)
+  const orders = await result(db.from('orders').select('id,status,method,order_items(qty)').eq('phone', phone))
+  assert.equal(orders.length, 1)
+  assert.equal(orders[0].status, 'Awaiting WhatsApp Confirmation')
+  assert.equal(orders[0].method, 'delivery')
+  assert.equal(orders[0].order_items[0].qty, 2)
+  assert.ok(message.includes(orders[0].id))
+  console.log('Tamil checkout saved one pending order and opened the expected WhatsApp draft.')
+}
 try {
   await run()
-  if (!process.argv.includes('--auth-only')) await parallelCheckout()
+  if (!process.argv.includes('--auth-only') && !process.argv.includes('--whatsapp-only')) await parallelCheckout()
 } catch (e) {
   for (const [i, context] of (browser?.contexts() || []).entries()) {
     const page = context.pages()[0]

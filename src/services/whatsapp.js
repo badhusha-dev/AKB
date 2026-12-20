@@ -52,7 +52,7 @@ export function whatsapp(receipt, customer, { desktop = false, freeAbove, langua
       ? ['📍 Address: ' + customer.address, ...(customer.landmark ? ['Landmark: ' + customer.landmark] : [])]
       : []),
     ...(customer.slot
-      ? ['📅 Date: ' + customer.slot.slice(0, 10), '⏰ Preferred time range: ' + timeRange(customer.slot, customer.slotEnd) + ' IST']
+      ? ['📅 Date: ' + customer.slot.slice(0, 10), '⏰ Preferred time range: ' + timeRange(customer.slot, customer.slotEnd, language === "ta" ? "ta-IN" : "en-IN") + ' IST']
       : ['⏰ Time: As soon as possible']),
     ...(customer.instructions ? ['📝 Instructions: ' + customer.instructions] : []),
     ...(receipt.gift_pending ? ['Please check gift eligibility on confirmation.'] : []),
@@ -63,7 +63,7 @@ export function whatsapp(receipt, customer, { desktop = false, freeAbove, langua
   ].join('\n')
   const translated = language === 'ta' ? text.split('\n').map(line => {
     const keys = ['NEW ORDER', 'ORDER DETAILS', 'Grand Total', 'Customer', 'Mobile', 'Order Type', 'Address',
-      'Landmark', 'Date', 'Preferred time range', 'Time', 'Instructions', 'As soon as possible',
+      'Order ID', 'Please check gift eligibility on confirmation.', 'Landmark', 'Date', 'Preferred time range', 'Time', 'Instructions', 'As soon as possible',
       'Door Delivery', 'Self Pickup', 'Please confirm my order.', 'Thank you for choosing',
       'Delivery charges may apply based on distance.', 'Free delivery']
     if (/^\s*\d/.test(line)) return line

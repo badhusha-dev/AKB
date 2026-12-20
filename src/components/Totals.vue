@@ -24,10 +24,10 @@ const note = computed(() =>
     <p class="total-row">
       {{ tr('Grand total') }} <strong>{{ catalog.fmt(cart.order.total) }}</strong>
     </p>
-    <small v-if="cart.order.gift">Subject to confirmation · {{ cart.order.gift.title }}</small>
+    <small v-if="cart.order.gift">{{ tr("Subject to confirmation") }} · {{ cart.order.gift.title }}</small>
     <small v-if="cart.order.minimum" class="error"
-      >Minimum order {{ catalog.fmt(catalog.info.minimum) }} before offers and delivery.</small
+      >{{ tr('Minimum order {amount} before offers and delivery.', { amount: catalog.fmt(catalog.info.minimum) }) }}</small
     >
-    <small v-if="cart.order.unavailable" class="error">Remove unavailable items before checkout.</small>
+    <small v-if="cart.order.unavailable" class="error">{{ tr("Remove unavailable items before checkout.") }}</small>
   </div>
 </template>

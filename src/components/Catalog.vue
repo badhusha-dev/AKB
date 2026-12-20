@@ -64,11 +64,11 @@ watch(categories, (values) => {
         <input
           v-model="query"
           type="search"
-          aria-label="Search menu"
+          :aria-label="tr('Search menu')"
           :placeholder="tr('What are you craving today?')" list="menu-suggestions" @change="saveSearch"
           maxlength="100"
         />
-        <button v-if="query" type="button" aria-label="Clear search" @click="query = ''">
+        <button v-if="query" type="button" :aria-label="tr('Clear search')" @click="query = ''">
           <X :size="18" />
         </button>
       </label>
@@ -77,7 +77,7 @@ watch(categories, (values) => {
       <option v-for="term in [...new Set([...history, ...matches.slice(0, 6).map(item => localized(item))])]" :key="term" :value="term" />
     </datalist>
     <button v-if="history.length && scope !== 'combos'" class="btn" @click="history = []; savePreference('searches', [])">{{ tr('Clear History') }}</button>
-    <div v-if="scope !== 'combos'" ref="filterBar" class="filters flex items-center" role="group" aria-label="Menu categories">
+    <div v-if="scope !== 'combos'" ref="filterBar" class="filters flex items-center" role="group" :aria-label="tr('Menu categories')">
       <button
         v-for="name in categories"
         :key="name"
@@ -105,7 +105,7 @@ watch(categories, (values) => {
       <Search :size="36" />
       <h3>{{ tr('No dishes found') }}</h3>
       <button v-if="query || category !== 'All'" class="btn gold" @click="resetFilters">
-        Show all items
+        {{ tr("Show all items") }}
       </button>
     </div>
   </section>

@@ -1,4 +1,5 @@
 <script setup>
+import { tr, localized } from "./i18n.js"
 import { onErrorCaptured, onUnmounted, ref, watchEffect } from 'vue'
 import { AlertTriangle, CircleCheck } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
@@ -46,7 +47,7 @@ watchEffect(() => {
         <code>VITE_SUPABASE_URL<br />VITE_SUPABASE_ANON_KEY</code>
       </template>
       <template v-else>
-        <h1>Unable to load</h1>
+        <h1>{{ tr("Unable to load") }}</h1>
         <p>
           {{
             fatal
@@ -54,14 +55,14 @@ watchEffect(() => {
               : 'Check the Supabase connection and database setup.'
           }}
         </p>
-        <button class="btn gold" @click="retry">Try again</button>
+        <button class="btn gold" @click="retry">{{ tr("Try again") }}</button>
       </template>
     </section>
   </main>
   <div
     v-else-if="!store.data && route.path !== '/admin/login'"
     class="wrap loading"
-    aria-label="Loading restaurant"
+    :aria-label="tr('Loading restaurant')"
     role="status"
   >
     <div class="food-photo"></div>
@@ -69,7 +70,7 @@ watchEffect(() => {
   </div>
   <template v-else>
     <button v-if="store.error" class="offer w-full" @click="store.refresh">
-      <AlertTriangle class="inline" :size="18" /> Live data unavailable. Tap to retry.
+      <AlertTriangle class="inline" :size="18" /> {{ tr("Live data unavailable. Tap to retry.") }}
     </button>
     <RouterView />
     <Transition

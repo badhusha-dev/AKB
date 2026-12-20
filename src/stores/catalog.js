@@ -47,10 +47,11 @@ export const useCatalog = defineStore('catalog', () => {
     const id = ++version
     busy.value = true
     try {
-      const pairs = await Promise.all(
-        Object.entries(resources).map(async ([key, r]) => [key, await r.list()]),
-      )
-      const incoming = { ...Object.fromEntries(pairs), availability: await availability() }
+      const [pairs, liveSchedule] = await Promise.all([
+        Promise.all(Object.entries(resources).map(async ([key, resource]) => [key, await resource.list()])),
+        availability(),
+      ])
+      const incoming = { ...Object.fromEntries(pairs), availability: liveSchedule }
       if (id !== version) return false
       if (!incoming.settings.length || !incoming.bookings.length)
         throw Error('Restaurant settings are missing.')

@@ -11,15 +11,20 @@ export function localTime(value = new Date()) {
   return new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(0, 16)
 }
 export const toUTC = (local) => (local ? new Date(local + '+05:30').toISOString() : null)
-export function clock(time) {
+export function clock(time, locale = 'en-IN') {
   const [hour, minute] = time.split(':')
+  if (locale === 'ta-IN') {
+    return new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true,
+    }).format(new Date(Date.UTC(2000, 0, 1, Number(hour), Number(minute))))
+  }
   return (Number(hour) % 12 || 12) + ':' + minute + (Number(hour) < 12 ? ' AM' : ' PM')
 }
 
 // Slot strings are already local restaurant time, independent of the customer device.
-export function timeRange(start, end) {
-  const from = clock(start.slice(11))
-  return end ? from + ' – ' + clock(end.slice(11)) : from
+export function timeRange(start, end, locale) {
+  const from = clock(start.slice(11), locale)
+  return end ? from + ' – ' + clock(end.slice(11), locale) : from
 }
 
 export function datedRange(start, end) {
@@ -29,14 +34,13 @@ export function datedRange(start, end) {
 export const when = (value, end) =>
   value ? datedRange(localTime(value), end && localTime(end)) : 'As soon as possible'
 
-const dayFormat = new Intl.DateTimeFormat('en-IN', {
-  weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
-})
-export function bookingDay(slot, now) {
+export function bookingDay(slot, now, locale = 'en-IN') {
   const date = slot.slice(0, 10)
   if (date === localTime(now).slice(0, 10)) return 'Today'
   if (date === localTime(now + 86400000).slice(0, 10)) return 'Tomorrow'
-  return dayFormat.format(new Date(date))
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
+  }).format(new Date(date))
 }
 export function phone(number) {
   const digits = String(number || '').replace(/\D/g, '')

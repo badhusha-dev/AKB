@@ -9,6 +9,7 @@ export const i18n = createI18n({
   messages: { en, ta }, missingWarn: false, fallbackWarn: false,
 })
 export const tr = (text, values = {}) => i18n.global.t('copy.' + text, values, { default: text })
+export const customerLocale = () => i18n.global.locale.value === 'ta' ? 'ta-IN' : 'en-IN'
 export function setLanguage(value) {
   i18n.global.locale.value = value
   document.documentElement.lang = value === 'ta' ? 'ta-IN' : 'en-IN'

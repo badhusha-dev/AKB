@@ -50,10 +50,10 @@ function addSelected() {
       v-if="route.name === 'offers' || (route.name === 'home' && store.offers.length)"
       class="wrap gallery"
     >
-      <h2>Today's <em>offers</em></h2>
+      <h2>{{ tr("Today’s offers") }}</h2>
       <div v-if="!store.offers.length" class="empty-state">
-        There are no active offers right now.
-        <RouterLink class="text-amber-400" to="/menu">Explore menu →</RouterLink>
+        {{ tr("There are no active offers right now.") }}
+        <RouterLink class="text-amber-400" to="/menu">{{ tr("Explore Menu") }} →</RouterLink>
       </div>
       <div class="grid md:grid-cols-2 gap-4 mt-6">
         <article v-for="offer in store.offers" :key="offer.id" class="deal">
@@ -62,12 +62,12 @@ function addSelected() {
           <p>{{ localized(offer, 'description') }}</p>
           <b>{{
             offer.kind === 'gift'
-              ? 'Gift on confirmation'
-              : (offer.kind === 'fixed' ? store.fmt(offer.amount) : offer.amount + '%') + ' off'
+              ? tr('Gift on confirmation')
+              : tr('{amount} off', { amount: offer.kind === 'fixed' ? store.fmt(offer.amount) : offer.amount + '%' })
           }}</b>
-          <p>Minimum {{ store.fmt(offer.minimum) }} · Until {{ when(offer.ends) }} IST</p>
-          <p v-if="offer.max_uses">{{ offer.max_uses - offer.used }} remaining</p>
-          <RouterLink to="/menu" class="btn gold mt-4">Order Now</RouterLink>
+          <p>{{ tr('Minimum {amount}', { amount: store.fmt(offer.minimum) }) }} · {{ tr('Until {date}', { date: when(offer.ends) }) }} IST</p>
+          <p v-if="offer.max_uses">{{ tr('{count} remaining', { count: offer.max_uses - offer.used }) }}</p>
+          <RouterLink to="/menu" class="btn gold mt-4">{{ tr("Order Now") }}</RouterLink>
         </article>
       </div>
     </section>
@@ -106,7 +106,7 @@ function addSelected() {
             <div>
               <b>{{ tr(store.status) }}</b>
               <p v-for="day in workingDays" :key="day.id">
-                {{ weekdays[day.id] }} · {{ clock(day.opens) }} – {{ clock(day.closes) }}
+                {{ tr(weekdays[day.id]) }} · {{ clock(day.opens) }} – {{ clock(day.closes) }}
               </p>
               <p v-for="d in specialOpenings" :key="d.id">
                 {{ d.day }} · {{ d.label }} {{ clock(d.opens) }} – {{ clock(d.closes) }}
@@ -126,18 +126,18 @@ function addSelected() {
       </div>
     </section>
     </template>
-    <Panel v-if="detail" :title="detail.name" @close="selected = null">
+    <Panel v-if="detail" :title="localized(detail)" @close="selected = null">
       <img class="detail-image" :src="detail.image" :alt="detail.name" width="506" height="334" />
       <div class="detail-content">
         <h2>{{ localized(detail) }}</h2>
         <p v-if="detail.description">{{ localized(detail, 'description') }}</p>
         <ul v-if="detail.parts">
-          <li v-for="part in detail.parts" :key="part.name">{{ part.qty }} × {{ part.name }}</li>
+          <li v-for="part in detail.parts" :key="part.name">{{ part.qty }} × {{ localized(part) }}</li>
         </ul>
         <div class="flex items-center justify-between gap-3">
           <Quantity v-model="quantity" :name="detail.name" />
           <button class="btn gold grow" :disabled="detail.sold_out" @click="addSelected">
-            {{ detail.sold_out ? 'Sold out' : 'Add to Cart · ' + store.fmt(detail.price * quantity) }}
+            {{ detail.sold_out ? tr('Sold out') : tr('Add to Cart') + ' · ' + store.fmt(detail.price * quantity) }}
           </button>
         </div>
       </div>

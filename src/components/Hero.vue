@@ -65,7 +65,7 @@ defineEmits(['menu', 'combos'])
               />
             </g>
           </svg>
-          <span>Combos<br />from</span>
+          <span>{{ tr("Combos from") }}</span>
           <strong
             ><small>{{ store.fmt(lowestComboPrice) }}</small></strong
           >
@@ -73,7 +73,7 @@ defineEmits(['menu', 'combos'])
       </div>
       <div class="hero-inner wrap">
         <div class="hero-copy">
-          <p class="tagline">{{ store.info.tagline }}<Icon name="rays" :size="24" /></p>
+          <p class="tagline">{{ tr(store.info.tagline) }}<Icon name="rays" :size="24" /></p>
           <h1 id="headline">
             <span v-for="(part, i) in headline" :key="i">{{ part }}</span>
             <svg class="swash" viewBox="0 0 320 23" preserveAspectRatio="none" aria-hidden="true">
@@ -96,14 +96,14 @@ defineEmits(['menu', 'combos'])
           <p class="delivery flex items-center gap-2">
             <span>{{ tr(store.status) }}</span>
             <template v-if="store.info.delivery && !store.schedule.paused"
-              ><Icon name="delivery" :size="25" /> Door Delivery Available</template
+              ><Icon name="delivery" :size="25" /> {{ tr("Door Delivery Available") }}</template
             >
           </p>
           <p
             v-if="store.status !== 'Open Now' && store.schedule.next && !store.schedule.paused"
             class="text-sm mt-1 text-zinc-300"
           >
-            Opens At {{ datedRange(store.schedule.next) }} IST
+            {{ tr("Opens At") }} {{ datedRange(store.schedule.next) }} IST
           </p>
         </div>
       </div>

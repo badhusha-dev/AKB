@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { useCart } from '../stores/cart.js'
 import { useCatalog } from '../stores/catalog.js'
 import { greeting, bestSellers, recommendations, replacements } from '../utils/experience.js'
-import { tr, localized, i18n } from '../i18n.js'
+import { tr, localized, i18n, customerLocale } from '../i18n.js'
 import { clock, localTime } from '../utils/format.js'
 import FoodCard from './FoodCard.vue'
 import Panel from './Panel.vue'
@@ -23,7 +23,7 @@ const hours = computed(() => {
   const date = localTime(store.now).slice(0, 10)
   const today = store.data.exceptions.find(row => row.day === date) ||
     store.data.hours.find(row => row.id === new Date(date).getUTCDay())
-  return today?.working ? clock(today.opens) + ' – ' + clock(today.closes) : tr('Closed')
+  return today?.working ? clock(today.opens, customerLocale()) + ' – ' + clock(today.closes, customerLocale()) : tr('Closed')
 })
 const welcome = computed(() => {
   if (store.info.personalized !== false && cart.rememberedName)

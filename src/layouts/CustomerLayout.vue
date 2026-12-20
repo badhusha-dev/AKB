@@ -43,7 +43,7 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
             >{{ info.name.split(' ')[0] }}<small>{{ info.name.split(' ').slice(1).join(' ') }}</small></span
           >
         </RouterLink>
-        <nav aria-label="Main navigation">
+        <nav :aria-label="tr('Main navigation')">
           <RouterLink
             v-for="[path, title] in navigation"
             :key="path"
@@ -62,12 +62,12 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
             :href="'https://wa.me/' + info.whatsapp"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="WhatsApp"
+            :aria-label="tr('WhatsApp')"
           >
             <Icon name="whatsapp" :size="32" />
           </a>
           <button class="btn gold cart-btn" @click="cart.drawer = true">
-            <ShoppingCart :size="19" /> Cart <span class="count">{{ cart.order.count }}</span>
+            <ShoppingCart :size="19" /> {{ tr('Cart') }} <span class="count">{{ cart.order.count }}</span>
           </button>
         </div>
       </div>
@@ -79,9 +79,9 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
     </main>
     <footer class="wrap flex items-center justify-between gap-4">
       © {{ new Date().getFullYear() }} {{ info.footer }}
-      <button class="flex items-center gap-2" @click="up">Back to top <ArrowUp :size="16" /></button>
+      <button class="flex items-center gap-2" @click="up">{{ tr("Back to top") }} <ArrowUp :size="16" /></button>
     </footer>
-    <nav class="bottom-nav" aria-label="Mobile navigation">
+    <nav class="bottom-nav" :aria-label="tr('Mobile navigation')">
       <RouterLink v-for="[path, title, icon] in mobileNav" :key="path" :to="path" exact-active-class="current">
         <component :is="icon" :size="19" />{{ tr(title === 'Special Combos' ? 'Combos' : title) }}<span v-if="path === '/cart' && cart.order.count">{{ cart.order.count }}</span>
       </RouterLink>
@@ -91,8 +91,8 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
       class="mobile-cart btn gold"
       to="/cart"
     >
-      <ShoppingBag :size="19" /> {{ cart.order.count }} items · {{ store.fmt(cart.order.total) }}
-      <span class="ml-auto">View Cart →</span>
+      <ShoppingBag :size="19" /> {{ tr('{count} items', { count: cart.order.count }) }} · {{ store.fmt(cart.order.total) }}
+      <span class="ml-auto">{{ tr("View Cart") }} →</span>
     </RouterLink>
     <Cart v-if="cart.drawer" drawer @close="cart.drawer = false" />
   </div>

@@ -1,4 +1,5 @@
 <script setup>
+import { tr, localized } from "../i18n.js"
 import { ShoppingBag, Trash2, ArrowRight } from 'lucide-vue-next'
 import { useCatalog } from '../stores/catalog.js'
 import { useCart } from '../stores/cart.js'
@@ -13,7 +14,7 @@ function close() {
   cart.drawer = false
 }
 function clear() {
-  if (window.confirm('Remove all items from your cart?')) cart.clear()
+  if (window.confirm(tr('Remove all items from your cart?'))) cart.clear()
 }
 </script>
 <template>
@@ -26,25 +27,25 @@ function clear() {
   >
     <div class="drawer-content flex flex-col">
       <div class="drawer-head flex items-center gap-3">
-        <h2>Your <em>cart</em></h2>
+        <h2>{{ tr("Your cart") }}</h2>
         <span class="count">{{ cart.order.count }}</span>
-        <button v-if="cart.order.count" class="text-sm underline" @click="clear">Clear cart</button>
+        <button v-if="cart.order.count" class="text-sm underline" @click="clear">{{ tr("Clear cart") }}</button>
       </div>
       <div v-if="!cart.order.count" class="empty-state flex flex-col items-center gap-4 text-center">
         <ShoppingBag :size="46" />
-        <h3>Your cart is empty</h3>
-        <RouterLink class="btn gold" to="/menu" @click="close">Explore Menu</RouterLink>
+        <h3>{{ tr("Your cart") }} is empty</h3>
+        <RouterLink class="btn gold" to="/menu" @click="close">{{ tr("Explore Menu") }}</RouterLink>
       </div>
       <template v-else>
         <ul class="grow">
           <li v-for="item in cart.order.lines" :key="item.id" class="cart-line flex gap-3">
             <img :src="item.image" alt="" />
             <div class="grow">
-              <h3>{{ item.name }}</h3>
-              <p>{{ item.sold_out ? 'Unavailable' : store.fmt(item.price) + ' each' }}</p>
+              <h3>{{ localized(item) }}</h3>
+              <p>{{ item.sold_out ? tr('Unavailable') : tr('{price} each', { price: store.fmt(item.price) }) }}</p>
               <Quantity
                 :model-value="item.qty"
-                :name="item.name"
+                :name="localized(item)"
                 :min="0"
                 @update:model-value="cart.change(item.id, $event)"
               />
@@ -52,7 +53,7 @@ function clear() {
             <div class="flex flex-col items-end justify-between">
               <strong>{{ store.fmt(item.subtotal) }}</strong>
               <button
-                :aria-label="'Remove ' + item.name"
+                :aria-label="tr('Remove {name}', { name: localized(item) })"
                 class="remove icon-btn"
                 @click="cart.change(item.id, 0)"
               >
@@ -69,11 +70,11 @@ function clear() {
             to="/checkout"
             @click="close"
           >
-            Checkout <ArrowRight :size="19" />
+            {{ tr("Checkout") }} <ArrowRight :size="19" />
           </RouterLink>
           <div class="flex items-center justify-around">
-            <RouterLink v-if="drawer" class="text-link" to="/cart" @click="close">View Cart</RouterLink>
-            <RouterLink class="text-link" to="/menu" @click="close">Continue shopping</RouterLink>
+            <RouterLink v-if="drawer" class="text-link" to="/cart" @click="close">{{ tr("View Cart") }}</RouterLink>
+            <RouterLink class="text-link" to="/menu" @click="close">{{ tr("Continue shopping") }}</RouterLink>
           </div>
         </div>
       </template>
