@@ -1,5 +1,6 @@
 import { phone, money, timeRange } from '../utils/format.js'
 import { deliveryNote } from '../utils/pricing.js'
+import { i18n } from '../i18n.js'
 import { statusLabel } from '../utils/orderStatus.js'
 
 export function useWhatsAppWeb() {
@@ -20,7 +21,7 @@ export function deliveryContactLink(order, person, restaurant, desktop = false) 
   return messageLink(order.phone, text, desktop)
 }
 
-export function whatsapp(receipt, customer, { desktop = false, freeAbove } = {}) {
+export function whatsapp(receipt, customer, { desktop = false, freeAbove, language = "en" } = {}) {
   const fmt = (value) => money(value, receipt.currency)
   const delivery = customer.method === 'delivery'
   const note = deliveryNote(customer.method, receipt.delivery_fee, receipt.total, freeAbove)
@@ -60,7 +61,21 @@ export function whatsapp(receipt, customer, { desktop = false, freeAbove } = {})
     '',
     '🙏 Thank you for choosing ' + receipt.restaurant + '!',
   ].join('\n')
-  return messageLink(receipt.whatsapp, text, desktop)
+  const translated = language === 'ta' ? text.split('\n').map(line => {
+    const keys = ['NEW ORDER', 'ORDER DETAILS', 'Grand Total', 'Customer', 'Mobile', 'Order Type', 'Address',
+      'Landmark', 'Date', 'Preferred time range', 'Time', 'Instructions', 'As soon as possible',
+      'Door Delivery', 'Self Pickup', 'Please confirm my order.', 'Thank you for choosing',
+      'Delivery charges may apply based on distance.', 'Free delivery']
+    if (/^\s*\d/.test(line)) return line
+    const key = keys.find(candidate => line.replace(/^[^\p{L}]+/u, '').startsWith(candidate))
+    if (!key) return line
+    const translate = value => i18n.global.t('copy.' + value, {}, { locale: 'ta', default: value })
+    const result = line.replace(key, translate(key))
+    return key === 'Order Type' || key === 'Time'
+      ? result.replace(/: (.+)$/, (_, value) => ': ' + translate(value))
+      : result
+  }).join('\n') : text
+  return messageLink(receipt.whatsapp, translated, desktop)
 }
 
 function messageLink(recipient, text, desktop) {

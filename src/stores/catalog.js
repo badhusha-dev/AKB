@@ -39,6 +39,8 @@ export const useCatalog = defineStore('catalog', () => {
     if (a.delivery.now || a.pickup.now) return 'Open Now'
     return a.delivery.slots.length || a.pickup.slots.length ? 'Pre-Booking Available' : 'Currently Closed'
   })
+  const rankings = ref([])
+  let rankingsUpdated = 0
   let version = 0
   async function refresh() {
     if (!supabase) return false
@@ -54,6 +56,10 @@ export const useCatalog = defineStore('catalog', () => {
         throw Error('Restaurant settings are missing.')
       incoming.categories.sort((a, b) => a.position - b.position)
       data.value = incoming
+      if (Date.now() - rankingsUpdated > 60000) {
+        rankingsUpdated = Date.now()
+        supabase.rpc('best_sellers').then(({ data: rows }) => { if (rows) rankings.value = rows })
+      }
       now.value = Date.now()
       error.value = ''
       return true
@@ -93,5 +99,5 @@ export const useCatalog = defineStore('catalog', () => {
       supabase.removeChannel(stream)
     }
   }
-  return { data, info, menu, offers, status, schedule, fmt, busy, refresh, listen, error, now }
+  return { rankings, data, info, menu, offers, status, schedule, fmt, busy, refresh, listen, error, now }
 })

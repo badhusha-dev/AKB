@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MapPin, Phone, Clock3 } from 'lucide-vue-next'
+import Discovery from '../../components/Discovery.vue'
+import { localized } from '../../i18n.js'
 import Hero from '../../components/Hero.vue'
 import Catalog from '../../components/Catalog.vue'
 import MenuGallery from '../../components/MenuGallery.vue'
@@ -16,7 +18,7 @@ const route = useRoute(),
   store = useCatalog(),
   cart = useCart()
 const category = ref(route.name === 'combos' ? 'Combos' : 'All'),
-  query = ref('')
+  query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const selected = ref(null),
   quantity = ref(1)
 const detail = computed(() => store.menu.find((p) => p.id === selected.value))
@@ -27,7 +29,11 @@ const specialOpenings = computed(() =>
   store.data.exceptions.filter((day) => day.working && day.day >= today.value)
     .sort((a, b) => a.day.localeCompare(b.day)),
 )
+const sections = computed(() => route.name === 'home'
+  ? [...new Set((info.value.homepage_order ?? 'best,recommended,menu,combos,recent,gallery,contact').split(',').map(key => key.trim()))]
+  : route.name === 'menu' ? ['menu', 'gallery'] : [route.name])
 function showDetails(item, qty) {
+  cart.view(item.id)
   selected.value = item.id
   quantity.value = qty
 }
@@ -38,6 +44,7 @@ function addSelected() {
 
 <template>
   <div>
+    <Discovery v-if="route.name === 'home'" section="welcome" />
     <Hero v-if="route.name === 'home'" @menu="router.push('/menu')" @combos="router.push('/combos')" />
     <section
       v-if="route.name === 'offers' || (route.name === 'home' && store.offers.length)"
@@ -64,15 +71,18 @@ function addSelected() {
         </article>
       </div>
     </section>
+    <template v-for="section in sections" :key="section">
+    <Discovery v-if="section === 'recent' || (section === 'best' && info.show_bestsellers !== false) || (section === 'recommended' && info.smart_recommendations !== false)"
+      :section="section" @details="showDetails" />
     <Catalog
-      v-if="['home', 'menu', 'combos'].includes(route.name)"
+      v-if="section === 'menu' || section === 'combos'" :scope="section === 'combos' ? 'combos' : route.name === 'home' ? 'food' : 'all'"
       v-model:category="category"
       v-model:query="query"
       @add="cart.add"
       @details="showDetails"
     />
-    <MenuGallery v-if="['home', 'menu'].includes(route.name)" />
-    <section v-if="['home', 'contact'].includes(route.name)" id="contact" class="contact">
+    <MenuGallery v-if="section === 'gallery'" />
+    <section v-if="section === 'contact'" id="contact" class="contact">
       <div class="wrap">
         <h2>Get in <em>touch</em></h2>
         <div class="contact-list grid gap-6 md:grid-cols-3">
@@ -115,11 +125,12 @@ function addSelected() {
         </div>
       </div>
     </section>
+    </template>
     <Panel v-if="detail" :title="detail.name" @close="selected = null">
       <img class="detail-image" :src="detail.image" :alt="detail.name" width="506" height="334" />
       <div class="detail-content">
-        <h2>{{ detail.name }}</h2>
-        <p v-if="detail.description">{{ detail.description }}</p>
+        <h2>{{ localized(detail) }}</h2>
+        <p v-if="detail.description">{{ localized(detail, 'description') }}</p>
         <ul v-if="detail.parts">
           <li v-for="part in detail.parts" :key="part.name">{{ part.qty }} × {{ part.name }}</li>
         </ul>

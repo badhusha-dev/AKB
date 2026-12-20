@@ -137,6 +137,13 @@ function save() {
       if (typeof record[key] === 'string') record[key] = record[key].trim()
     }
     if (t === 'settings') {
+      const sections = record.homepage_order.split(',').map(key => key.trim()).filter(Boolean)
+      if (sections.some(key => !['best', 'recommended', 'menu', 'combos', 'recent', 'gallery', 'contact'].includes(key)))
+        throw Error('Use only the listed homepage section names.')
+      record.homepage_order = [...new Set(sections)].join(',')
+      record.ranking_days = Number(record.ranking_days)
+      if (!Number.isInteger(record.ranking_days) || record.ranking_days < 1 || record.ranking_days > 365)
+        throw Error('Enter a ranking period from 1 to 365 days.')
       if (record.secondary === record.phone) throw Error('Use a different secondary number or leave it blank.')
       record.currency = record.currency.toUpperCase()
       if (!Intl.supportedValuesOf('currency').includes(record.currency))
@@ -195,6 +202,7 @@ function cancel() {
       <p v-if="['hours', 'exceptions', 'bookings'].includes(type)">
         All times are IST. Closing at or before opening means the shift runs into the next day.
       </p>
+      <p v-if="type === 'settings'">Homepage sections use comma-separated names. Omit any section to hide it. Available sections are best, recommended, menu, combos, recent, gallery and contact.</p>
       <div class="form-grid">
         <Field
           v-for="field in visibleFields"

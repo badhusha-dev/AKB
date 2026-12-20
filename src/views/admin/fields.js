@@ -18,9 +18,9 @@ const times = [
   ['closes', 'Closes', 'time', '03:00'],
 ]
 export const fields = {
-  products: [...sale, ['category_id', 'Category', 'category']],
-  categories: [['name', 'Name'], position, active],
-  combos: sale,
+  products: [['name_ta', 'Tamil name'], ['description_ta', 'Tamil description', 'textarea'], ...sale, ['category_id', 'Category', 'category']],
+  categories: [['name', 'Name'], ['name_ta', 'Tamil name'], position, active],
+  combos: [...sale, ['name_ta', 'Tamil name'], ['description_ta', 'Tamil description', 'textarea'], ['recommended', 'Prioritize in recommendations', 'check', false]],
   hours: times,
   exceptions: [['day', 'Special date', 'date'], ['label', 'Holiday or occasion', 'text'], ...times],
   bookings: [
@@ -35,6 +35,8 @@ export const fields = {
     ['slots', 'Specific time slots', 'times'],
   ],
   promotions: [
+    ['title_ta', 'Tamil title'],
+    ['description_ta', 'Tamil description', 'textarea'],
     ['title', 'Title'],
     ['description', 'Description', 'textarea'],
     ['image', 'Banner', 'image'],
@@ -53,6 +55,15 @@ export const fields = {
     ['active', 'Available for assignments', 'check', true],
   ],
   settings: [
+    ['personalized', 'Personalized greetings', 'check', true],
+    ['welcome_en', 'Welcome message in English'],
+    ['welcome_ta', 'Welcome message in Tamil'],
+    ['headline_ta', 'Hero headline in Tamil'],
+    ['description_ta', 'Hero description in Tamil', 'textarea'],
+    ['show_bestsellers', 'Show best sellers', 'check', true],
+    ['ranking_days', 'Sales ranking period in days', 'number', 30],
+    ['smart_recommendations', 'Show smart recommendations', 'check', true],
+    ['homepage_order', 'Homepage sections in order', 'text', 'best,recommended,menu,combos,recent,gallery,contact'],
     ['name', 'Restaurant name'],
     ['tagline', 'Tagline'],
     ['logo', 'Logo', 'image'],

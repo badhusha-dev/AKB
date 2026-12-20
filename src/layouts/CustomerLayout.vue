@@ -10,6 +10,7 @@ import {
   MapPin,
   ArrowUp,
 } from 'lucide-vue-next'
+import { tr, localized, i18n, setLanguage } from '../i18n.js'
 import { computed } from 'vue'
 import { useCatalog } from '../stores/catalog.js'
 import { useCart } from '../stores/cart.js'
@@ -25,13 +26,14 @@ const navigation = [
   ['/offers', 'Offers', BadgePercent],
   ['/contact', 'Contact', Phone],
 ]
+const mobileNav = [...navigation.slice(0, 3), ['/cart', 'Cart', ShoppingCart], navigation[4]]
 const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 </script>
 
 <template>
   <div id="home" :class="{ 'with-cart': cart.order.count }">
     <RouterLink v-if="store.offers.length" to="/offers" class="offer block"
-      >{{ store.offers[0].title }} →</RouterLink
+      >{{ localized(store.offers[0], 'title') }} →</RouterLink
     >
     <header class="site-header">
       <div class="wrap flex items-center justify-between">
@@ -47,10 +49,11 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
             :key="path"
             :to="path"
             exact-active-class="current"
-            >{{ title }}</RouterLink
+            >{{ tr(title) }}</RouterLink
           >
         </nav>
         <div class="header-actions flex items-center">
+          <button class="language-switch" aria-label="English / தமிழ்" @click="setLanguage(i18n.global.locale.value === 'en' ? 'ta' : 'en')">{{ i18n.global.locale.value === 'en' ? 'தமிழ்' : 'English' }}</button>
           <RouterLink to="/contact" class="location items-center gap-2"
             ><MapPin :size="18" />{{ info.address }}</RouterLink
           >
@@ -79,8 +82,8 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
       <button class="flex items-center gap-2" @click="up">Back to top <ArrowUp :size="16" /></button>
     </footer>
     <nav class="bottom-nav" aria-label="Mobile navigation">
-      <RouterLink v-for="[path, title, icon] in navigation" :key="path" :to="path">
-        <component :is="icon" :size="19" />{{ title.replace('Special ', '') }}
+      <RouterLink v-for="[path, title, icon] in mobileNav" :key="path" :to="path" exact-active-class="current">
+        <component :is="icon" :size="19" />{{ tr(title === 'Special Combos' ? 'Combos' : title) }}<span v-if="path === '/cart' && cart.order.count">{{ cart.order.count }}</span>
       </RouterLink>
     </nav>
     <RouterLink

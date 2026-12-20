@@ -9,6 +9,8 @@ import { bookingDay, timeRange } from '../../utils/format.js'
 import { submit } from '../../services/orders.js'
 import { whatsapp, useWhatsAppWeb } from '../../services/whatsapp.js'
 import Icon from '../../components/Icon.vue'
+import { tr, i18n } from '../../i18n.js'
+import Quantity from '../../components/Quantity.vue'
 import Totals from '../../components/Totals.vue'
 import Cart from '../../components/Cart.vue'
 
@@ -16,6 +18,15 @@ const cart = useCart(),
   store = useCatalog(),
   router = useRouter(),
   c = cart.customer
+const step = ref(1)
+const rememberName = ref(false)
+function advance() {
+  if (step.value === 2) {
+    error.value = validate(body(), schedule.value)
+    if (error.value) return
+  }
+  step.value++
+}
 const busy = ref(false),
   error = ref('')
 const schedule = computed(() => store.schedule[c.method])
@@ -66,10 +77,12 @@ async function place() {
     const issue = validate(payload, schedule.value)
     if (issue) throw Error(issue)
     const receipt = await submit({ ...payload, key: await keyFor(payload) })
+    if (rememberName.value && store.info.personalized !== false) cart.remember(payload.name)
     cart.receipt = receipt
     cart.draft = whatsapp(receipt, payload, {
       desktop: useWhatsAppWeb(),
       freeAbove: store.info.free_above,
+      language: i18n.global.locale.value,
     })
     cart.clear()
     pending = null
@@ -90,34 +103,44 @@ async function place() {
   <Cart v-if="!cart.order.count" />
   <section v-else class="order-page checkout-page">
     <h2>Check<em>out</em></h2>
-    <form class="checkout" @submit.prevent="place" @input="error = ''">
-      <div class="summary">
+    <form class="checkout" @submit.prevent="step < 3 ? advance() : place()" @input="error = ''">
+      <div class="checkout-steps">
+        <span v-for="(label, index) in ['Review your cart', 'Delivery details', 'Confirm order']"
+          :key="label" :aria-current="step === index + 1 ? 'step' : null">{{ tr(label) }}</span>
+      </div>
+      <div v-if="step !== 2" class="summary">
         <div class="flex items-center justify-between">
           <h3>Order summary</h3>
           <RouterLink to="/cart" class="text-amber-400">Edit cart</RouterLink>
         </div>
-        <p v-for="row in cart.order.lines" :key="row.id" class="flex justify-between gap-2">
+        <div v-if="step === 1" v-for="row in cart.order.lines" :key="'edit-' + row.id" class="checkout-review-line">
+          <img v-if="store.menu.find(item => item.id === row.id)?.image" :src="store.menu.find(item => item.id === row.id).image" alt="" />
+          <span class="grow">{{ tr(row.name) }} · {{ store.fmt(row.subtotal) }}</span>
+          <Quantity :model-value="row.qty" :min="0" :name="row.name" @update:model-value="cart.change(row.id, $event)" />
+        </div>
+        <p v-for="row in (step === 3 ? cart.order.lines : [])" :key="row.id" class="flex justify-between gap-2">
           <span>{{ row.qty }} × {{ row.name }} · {{ store.fmt(row.price) }}</span
           ><b>{{ store.fmt(row.subtotal) }}</b>
         </p>
         <Totals />
       </div>
-      <fieldset :disabled="busy" class="fields">
-        <label>Full name<input v-model="c.name" autocomplete="name" required maxlength="80" /></label>
+      <fieldset v-if="step === 2" :disabled="busy" class="fields">
+        <label>{{ tr('Full name') }}<input v-model="c.name" autocomplete="name" required maxlength="80" /></label>
+        <label><span><input v-model="rememberName" type="checkbox" /> {{ tr('Remember my name on this device') }}</span></label>
         <label
-          >Mobile number<input v-model="c.phone" type="tel" autocomplete="tel" required maxlength="18"
+          >{{ tr('Mobile number') }}<input v-model="c.phone" type="tel" autocomplete="tel" required maxlength="18"
         /></label>
         <div class="order-types grid grid-cols-2 gap-2">
           <label v-for="method in ['delivery', 'pickup']" :key="method" v-show="store.info[method]">
             <input v-model="c.method" type="radio" name="method" :value="method" class="sr-only" />
             <component :is="method === 'delivery' ? Bike : Store" :size="18" />{{
-              method === 'delivery' ? 'Door Delivery' : 'Self Pickup'
+              tr(method === 'delivery' ? 'Door Delivery' : 'Self Pickup')
             }}
           </label>
         </div>
         <template v-if="c.method === 'delivery'">
           <label
-            >Delivery address<textarea
+            >{{ tr('Delivery address') }}<textarea
               v-model="c.address"
               rows="2"
               required
@@ -154,16 +177,25 @@ async function place() {
           ></textarea>
         </label>
       </fieldset>
-      <p class="fine-print">
+      <div v-if="step === 3" class="summary">
+        <h3>{{ tr('Delivery details') }}</h3>
+        <p>{{ c.name }} · {{ c.phone }}</p>
+        <p>{{ tr(c.method === 'delivery' ? 'Door Delivery' : 'Self Pickup') }} · {{ c.method === 'delivery' ? c.address : store.info.address }}</p>
+        <p>{{ ranges.find(range => range.start === c.slot)?.label || 'As soon as possible' }}</p>
+        <p v-if="c.instructions">{{ c.instructions }}</p>
+      </div>
+      <p v-if="step === 3" class="fine-print">
         Your contact and order details are saved by the restaurant to fulfil your order. Send the prefilled
         WhatsApp message to request confirmation.
       </p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="error" class="error" role="alert">{{ tr(error) }}</p>
+      <button v-if="step > 1" type="button" class="btn" @click="step--; error = ''">{{ tr('Back') }}</button>
+      <button v-if="step < 3" type="submit" class="btn gold">{{ tr('Continue') }}</button>
       <button
-        class="btn whatsapp-btn"
+        v-if="step === 3" class="btn whatsapp-btn"
         :disabled="busy || cart.order.unavailable || cart.order.minimum || (!schedule.now && !ranges.length)"
       >
-        <Icon name="whatsapp" :size="23" />{{ busy ? 'Checking order…' : 'Place Order on WhatsApp' }}
+        <Icon name="whatsapp" :size="23" />{{ busy ? tr('Checking order…') : tr('Place Order on WhatsApp') }}
       </button>
     </form>
   </section>

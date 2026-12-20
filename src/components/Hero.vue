@@ -1,12 +1,13 @@
 <script setup>
 import { ChevronDown, ShoppingBag } from 'lucide-vue-next'
+import { tr, localized } from '../i18n.js'
 import { computed } from 'vue'
 import { useCatalog } from '../stores/catalog.js'
 const store = useCatalog()
 const lowestComboPrice = computed(() =>
   Math.min(...store.menu.filter((p) => p.parts && !p.sold_out).map((p) => p.price)),
 )
-const headline = computed(() => store.info.headline.split(/(?<=\.)\s+|\n/))
+const headline = computed(() => localized(store.info, "headline").split(/(?<=\.)\s+|\n/))
 import Icon from './Icon.vue'
 import { datedRange } from '../utils/format.js'
 defineEmits(['menu', 'combos'])
@@ -83,13 +84,13 @@ defineEmits(['menu', 'combos'])
               <path fill="currentColor" d="M47 22Q187 1 313 15q-129-10-266 7M8 15q48-9 106-12L65 9Z" />
             </svg>
           </h1>
-          <p class="hero-sub">{{ store.info.description }}</p>
+          <p class="hero-sub">{{ localized(store.info, 'description') }}</p>
           <div class="hero-actions flex items-center gap-3">
             <a href="#menu" class="btn gold" @click.prevent="$emit('menu')">
-              <ShoppingBag :size="19" :stroke-width="2.3" /> Order Now
+              <ShoppingBag :size="19" :stroke-width="2.3" /> {{ tr('Order Now') }}
             </a>
             <a href="#menu" class="btn outline-btn" @click.prevent="$emit('menu')">
-              Explore Menu <ChevronDown :size="18" />
+              {{ tr('Explore Menu') }} <ChevronDown :size="18" />
             </a>
           </div>
           <p class="delivery flex items-center gap-2">

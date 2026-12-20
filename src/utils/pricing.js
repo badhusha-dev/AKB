@@ -31,7 +31,7 @@ export function catalog(categories, products, combos) {
         list: c.price,
         sold_out: c.sold_out || !available,
         savings: available ? Math.max(0, combined - price) : 0,
-        parts: parts.map((x) => ({ qty: x.qty, name: x.product?.name || 'Unavailable item' })),
+        parts: parts.map((x) => ({ id: x.product?.id, name_ta: x.product?.name_ta, qty: x.qty, name: x.product?.name || 'Unavailable item' })),
       }
     })
   return [...dishes, ...deals]

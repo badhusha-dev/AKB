@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, reactive, computed, watch } from 'vue'
 import { readCart, summarize } from '../utils/pricing.js'
+import { readPreference, savePreference, recordHistory, replacements } from '../utils/experience.js'
 import { useCatalog } from './catalog.js'
 
 export const useCart = defineStore('cart', () => {
@@ -65,8 +66,27 @@ export const useCart = defineStore('cart', () => {
     notify(qty + ' × ' + item.name + ' added to cart')
     return true
   }
+  const rememberedName = ref(readPreference('name', ''))
+  const recent = ref(readPreference('viewed', []))
+  function remember(name) {
+    rememberedName.value = name.trim().split(/\s+/)[0].slice(0, 40)
+    savePreference('name', rememberedName.value)
+  }
+  function view(id) {
+    recent.value = id ? recordHistory(id, recent.value) : []
+    savePreference('viewed', recent.value)
+  }
+  function upgrade(combo) {
+    const current = catalog.menu.find(item => item.id === combo.id)
+    if (!current || current.sold_out || current.savings <= 0 || (quantities.value[current.id] || 0) >= 99) return false
+    for (const part of replacements(current, quantities.value)) {
+      if (part.replace) change(part.id, quantities.value[part.id] - part.replace)
+    }
+    change(current.id, (quantities.value[current.id] || 0) + 1)
+    return true
+  }
   function clear() {
     quantities.value = {}
   }
-  return { drawer, notice, notify, receipt, draft, quantities, order, customer, change, add, clear }
+  return { drawer, notice, notify, receipt, draft, quantities, order, customer, change, add, clear, recent, view, rememberedName, remember, upgrade }
 })

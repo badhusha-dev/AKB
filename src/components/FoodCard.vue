@@ -5,11 +5,19 @@ import { useCatalog } from '../stores/catalog.js'
 import { useCart } from '../stores/cart.js'
 const store = useCatalog(),
   cart = useCart()
+import { computed } from 'vue'
+import { localized, tr } from '../i18n.js'
 import Quantity from './Quantity.vue'
 
 const props = defineProps({ item: { type: Object, required: true } })
 const emit = defineEmits(['add', 'details'])
 const qty = ref(1)
+const count = computed({
+  get: () => cart.quantities[props.item.id] || 0,
+  set: value => {
+    if (value <= count.value || !props.item.sold_out) cart.change(props.item.id, value)
+  },
+})
 const added = ref(false)
 const loaded = ref(false)
 let timer
@@ -39,35 +47,35 @@ onUnmounted(() => clearTimeout(timer))
         <img :src="item.image" alt="" width="506" height="334" loading="lazy" @load="loaded = true" />
       </span>
       <span class="card-info">
-        <span class="food-title">{{ item.name }}</span>
+        <span class="food-title">{{ localized(item) }}</span>
         <strong
           ><del v-if="item.sale_price">{{ store.fmt(item.list) }}</del
           >{{ store.fmt(item.price) }}</strong
         >
       </span>
       <span class="food-description">{{
-        [item.description, item.parts?.map((x) => x.qty + ' × ' + x.name).join(' · ')]
+        [localized(item, 'description'), item.parts?.map((x) => x.qty + ' × ' + localized(x)).join(' · ')]
           .filter(Boolean)
           .join(' · ')
       }}</span>
       <span class="food-flags"
-        ><span :class="{ unavailable: item.sold_out }">{{ item.sold_out ? 'Sold out' : 'Available' }}</span>
+        ><span :class="{ unavailable: item.sold_out }">{{ tr(item.sold_out ? 'Sold out' : 'Available') }}</span>
         <b v-if="item.savings > 0">Save {{ store.fmt(item.savings) }}</b
-        ><b v-if="item.featured">Featured</b></span
+        ><b v-if="item.bestSeller || item.featured">{{ tr(item.bestSeller ? 'Best Seller' : 'Featured') }}</b></span
       >
     </button>
     <div class="card-actions flex items-center justify-between gap-2">
-      <Quantity v-model="qty" :name="item.name" />
+      <Quantity v-if="count" v-model="count" :name="localized(item)" :min="0" />
       <button
         type="button"
-        class="btn gold add-btn"
+        v-else class="btn gold add-btn"
         :disabled="item.sold_out"
         :class="{ added }"
         @click="add"
         :aria-label="'Add ' + item.name + ' to cart'"
       >
         <template v-if="added"><Check :size="16" /> Added</template>
-        <template v-else><Plus :size="16" /> Add<span class="add-text">&nbsp;to Cart</span></template>
+        <template v-else><Plus :size="16" /> {{ tr('Add') }}</template>
       </button>
     </div>
   </article>
