@@ -12,7 +12,8 @@
         const mobile = matchMedia('(max-width: 840px)').matches
         preload.rel = 'preload'
         preload.as = 'image'
-        preload.href = mobile ? '/images/hero-mobile.webp' : '/images/hero.webp'
+        preload.href = mobile ? '/images/hero-mobile.avif' : '/images/hero.webp'
+        preload.type = mobile ? 'image/avif' : 'image/webp'
         preload.fetchPriority = 'high'
         document.head.append(preload)
       }

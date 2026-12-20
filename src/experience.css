@@ -37,6 +37,8 @@ html[lang="ta-IN"] #home h1, html[lang="ta-IN"] #home h2 {
   #home .site-header { backdrop-filter: none; background: #171717; }
   #home .hero { background: #0d0d0d; }
   #home .hero-inner { padding-top: 18px; }
+  #home .feast picture { mask-image: none; }
+  #home .price-stamp { filter: none; }
   #home .welcome-panel { padding-block: 15px 8px; }
   .discovery { padding-block: 22px; }
   #home .header-actions { gap: 2px; }
