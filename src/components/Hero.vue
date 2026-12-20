@@ -21,7 +21,7 @@ defineEmits(['menu', 'combos'])
           <source
             v-if="store.info.hero === '/images/hero.webp'"
             media="(max-width: 840px)"
-            srcset="/images/hero-small.webp"
+            srcset="/images/hero-mobile.webp"
           />
           <img
             fetchpriority="high"

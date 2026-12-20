@@ -6,6 +6,17 @@
     <meta name="theme-color" content="#0b0b0b" />
     <meta name="description" content="Order shawarma, crispy chicken burgers, loaded fries and ten AKB combos from Hameempuram 3rd Street. Choose door delivery or self pickup and order on WhatsApp." />
     <link rel="icon" href="/images/chef.webp" />
+    <script>
+      if (location.pathname === '/') {
+        const preload = document.createElement('link')
+        const mobile = matchMedia('(max-width: 840px)').matches
+        preload.rel = 'preload'
+        preload.as = 'image'
+        preload.href = mobile ? '/images/hero-mobile.webp' : '/images/hero.webp'
+        preload.fetchPriority = 'high'
+        document.head.append(preload)
+      }
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="AKB Shawarma Spot | Taste The Real Combo!" />
     <meta property="og:description" content="Shawarma, crispy chicken and loaded fries. Order for delivery or pickup." />
