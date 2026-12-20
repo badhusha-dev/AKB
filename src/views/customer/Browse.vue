@@ -46,6 +46,7 @@ function addSelected() {
   <div>
     <Discovery v-if="route.name === 'home'" section="welcome" />
     <Hero v-if="route.name === 'home'" @menu="router.push('/menu')" @combos="router.push('/combos')" />
+    <template v-if="store.data">
     <section
       v-if="route.name === 'offers' || (route.name === 'home' && store.offers.length)"
       class="wrap gallery"
@@ -125,6 +126,7 @@ function addSelected() {
         </div>
       </div>
     </section>
+    </template>
     </template>
     <Panel v-if="detail" :title="localized(detail)" @close="selected = null">
       <img class="detail-image" :src="detail.image" :alt="detail.name" width="506" height="334" />

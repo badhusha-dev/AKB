@@ -13,10 +13,11 @@ import { money } from '../utils/format.js'
 export const resources = { settings, categories, products, combos, hours, bookings, exceptions, promotions }
 export const useCatalog = defineStore('catalog', () => {
   const data = ref(null),
+    initialSettings = ref(null),
     error = ref(''),
     busy = ref(false),
     now = ref(Date.now())
-  const info = computed(() => data.value?.settings[0])
+  const info = computed(() => data.value?.settings[0] || initialSettings.value)
   const fmt = (amount) => money(amount, info.value?.currency)
   const menu = computed(() =>
     data.value ? catalog(data.value.categories, data.value.products, data.value.combos) : [],
@@ -42,16 +43,30 @@ export const useCatalog = defineStore('catalog', () => {
   const rankings = ref([])
   let rankingsUpdated = 0
   let version = 0
+  let inFlight
+  function load({ fresh = false } = {}) {
+    if (inFlight && !fresh) return inFlight
+    const request = refresh()
+    inFlight = request
+    request.finally(() => { if (inFlight === request) inFlight = null })
+    return request
+  }
   async function refresh() {
     if (!supabase) return false
     const id = ++version
     busy.value = true
     try {
-      const [pairs, liveSchedule] = await Promise.all([
-        Promise.all(Object.entries(resources).map(async ([key, resource]) => [key, await resource.list()])),
+      const shop = settings.list().then(rows => {
+        if (id === version && rows.length && !data.value) initialSettings.value = rows[0]
+        return rows
+      })
+      const [pairs, liveSchedule, shopRows] = await Promise.all([
+        Promise.all(Object.entries(resources).filter(([key]) => key !== 'settings')
+          .map(async ([key, resource]) => [key, await resource.list()])),
         availability(),
+        shop,
       ])
-      const incoming = { ...Object.fromEntries(pairs), availability: liveSchedule }
+      const incoming = { ...Object.fromEntries(pairs), settings: shopRows, availability: liveSchedule }
       if (id !== version) return false
       if (!incoming.settings.length || !incoming.bookings.length)
         throw Error('Restaurant settings are missing.')
@@ -73,13 +88,13 @@ export const useCatalog = defineStore('catalog', () => {
   }
   function listen() {
     let timer
-    function update() {
+    function update(fresh = false) {
       clearTimeout(timer)
-      timer = setTimeout(refresh, 280)
+      timer = setTimeout(() => load({ fresh: fresh === true }), 280)
     }
     const stream = supabase
       .channel('menu-updates')
-      .on('postgres_changes', { schema: 'public', table: 'catalog_version', event: 'UPDATE' }, update)
+      .on('postgres_changes', { schema: 'public', table: 'catalog_version', event: 'UPDATE' }, () => update(true))
       .subscribe()
     const tick = setInterval(() => {
       const old = now.value
@@ -89,7 +104,7 @@ export const useCatalog = defineStore('catalog', () => {
         update()
     }, 1000)
     const poll = setInterval(() => {
-      if (!document.hidden && !busy.value) refresh()
+      if (!document.hidden && !busy.value) load()
     }, 60000)
     window.addEventListener('focus', update)
     return () => {
@@ -100,5 +115,5 @@ export const useCatalog = defineStore('catalog', () => {
       supabase.removeChannel(stream)
     }
   }
-  return { rankings, data, info, menu, offers, status, schedule, fmt, busy, refresh, listen, error, now }
+  return { rankings, data, info, menu, offers, status, schedule, fmt, busy, refresh: load, listen, error, now }
 })

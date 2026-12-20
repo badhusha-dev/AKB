@@ -20,6 +20,7 @@ const best = computed(() => bestSellers(store.menu, store.rankings))
 const recent = computed(() => cart.recent.map(id => store.menu.find(item => item.id === id)).filter(Boolean))
 const combos = computed(() => recommendations(store.menu, cart.quantities, cart.recent, store.rankings))
 const hours = computed(() => {
+  if (!store.data) return ''
   const date = localTime(store.now).slice(0, 10)
   const today = store.data.exceptions.find(row => row.day === date) ||
     store.data.hours.find(row => row.id === new Date(date).getUTCDay())
@@ -36,8 +37,8 @@ const changes = computed(() => upgrade.value ? replacements(upgrade.value, cart.
 <template>
   <section v-if="section === 'welcome'" class="wrap welcome-panel">
     <div class="service-strip">
-      <span><CircleCheck :size="16" />{{ tr(store.status) }}</span>
-      <span><Clock3 :size="16" />{{ tr('Today’s hours') }} · {{ hours }}</span>
+      <span v-if="store.schedule"><CircleCheck :size="16" />{{ tr(store.status) }}</span>
+      <span v-if="hours"><Clock3 :size="16" />{{ tr('Today’s hours') }} · {{ hours }}</span>
       <span v-if="store.info.delivery"><Bike :size="16" />{{ tr('Door Delivery') }}</span>
     </div>
     <h1>{{ welcome }}</h1>

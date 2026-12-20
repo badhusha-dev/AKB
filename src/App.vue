@@ -60,7 +60,7 @@ watchEffect(() => {
     </section>
   </main>
   <div
-    v-else-if="!store.data && route.path !== '/admin/login'"
+    v-else-if="!store.data && route.path !== '/admin/login' && !(route.name === 'home' && store.info)"
     class="wrap loading"
     :aria-label="tr('Loading restaurant')"
     role="status"

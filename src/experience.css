@@ -6,6 +6,12 @@
 }
 #home .filters { max-width: 100%; overflow-x: auto; }
 #home .welcome-panel, #home .discovery, #home .catalog { min-width: 0; }
+@supports (content-visibility: auto) {
+  #home .food-card, #home .gallery, #home .contact {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 270px;
+  }
+}
 html[lang="ta-IN"] #home h1, html[lang="ta-IN"] #home h2 {
   font-family: "Noto Sans Tamil", sans-serif;
   letter-spacing: 0;

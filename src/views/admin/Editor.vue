@@ -109,7 +109,7 @@ async function perform(operation) {
   try {
     await operation()
     form.value = null
-    await store.refresh()
+    await store.refresh({ fresh: true })
     if (props.section === 'settings') await orders.refreshTeam()
     cart.notify('Changes saved')
   } catch (e) {

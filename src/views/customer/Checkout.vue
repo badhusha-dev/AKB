@@ -71,7 +71,7 @@ async function place() {
   const tab = window.open('about:blank', '_blank')
   if (tab) tab.opener = null
   try {
-    if (!(await store.refresh())) throw Error('Could not verify current prices. Please retry.')
+    if (!(await store.refresh({ fresh: true }))) throw Error('Could not verify current prices. Please retry.')
     if (JSON.stringify(payload) !== JSON.stringify(body()) || cart.order.minimum || cart.order.unavailable)
       throw Error('The menu changed. Review the updated total and items.')
     const issue = validate(payload, schedule.value)

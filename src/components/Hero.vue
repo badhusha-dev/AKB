@@ -99,14 +99,14 @@ defineEmits(['menu', 'combos'])
               {{ tr('Explore Menu') }} <ChevronDown :size="18" />
             </a>
           </div>
-          <p class="delivery flex items-center gap-2">
+          <p v-if="store.schedule" class="delivery flex items-center gap-2">
             <span>{{ tr(store.status) }}</span>
             <template v-if="store.info.delivery && !store.schedule.paused"
               ><Icon name="delivery" :size="25" /> {{ tr("Door Delivery Available") }}</template
             >
           </p>
           <p
-            v-if="store.status !== 'Open Now' && store.schedule.next && !store.schedule.paused"
+            v-if="store.status !== 'Open Now' && store.schedule?.next && !store.schedule.paused"
             class="text-sm mt-1 text-zinc-300"
           >
             {{ tr("Opens At") }} {{ datedRange(store.schedule.next) }} IST
