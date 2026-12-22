@@ -15,7 +15,7 @@ function configured() {
     return false
   }
 }
-export const supabase = configured()
+export const supabase = typeof window !== 'undefined' && configured()
   ? createClient(url, key, {
       auth: {
         // This browser-only app handles recovery on /admin/login. Supabase's
