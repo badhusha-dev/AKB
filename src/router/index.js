@@ -1,3 +1,4 @@
+import { trackPageView } from '../services/analytics/index.js'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '../stores/auth.js'
 import { supabase } from '../services/supabase.js'
@@ -29,6 +30,7 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: () => import('../views/admin/Dashboard.vue') },
+      { path: 'analytics', component: () => import('../views/admin/Analytics.vue') },
       ...['products', 'categories', 'combos', 'schedule', 'bookings', 'offers', 'settings'].map((path) => ({
         path,
         component: editor,
@@ -51,4 +53,5 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   if (to.meta.admin && (!supabase || !(await useAuth().check()))) return '/admin/login'
 })
+router.afterEach((to, _from, failure) => { if (!failure) trackPageView(to.path) })
 export default router

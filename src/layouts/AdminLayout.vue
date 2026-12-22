@@ -30,6 +30,7 @@ const auth = useAuth(),
   router = useRouter()
 const nav = [
   ['dashboard', 'Dashboard', LayoutDashboard],
+  ['analytics', 'Analytics', LayoutDashboard],
   ['products', 'Products', Utensils],
   ['categories', 'Categories', Tags],
   ['combos', 'Combos', Layers],

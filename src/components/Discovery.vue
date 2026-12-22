@@ -1,4 +1,5 @@
 <script setup>
+import { trackItems } from '../services/analytics/index.js'
 import { computed, ref } from 'vue'
 import { CircleCheck, Clock3, Bike, Search } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
@@ -32,6 +33,16 @@ const welcome = computed(() => {
   return (i18n.global.locale.value === 'ta' ? store.info.welcome_ta : store.info.welcome_en)
     || tr('Welcome to AKB Shawarma Spot!')
 })
+function select(item, qty, emit) {
+  const event = { recommended: 'recommendation_click', best: 'best_seller_click', recent: 'recently_viewed_click' }[props.section]
+  if (event) trackItems(event, [item])
+  emit('details', item, qty)
+}
+function applyUpgrade() {
+  if (!cart.upgrade(upgrade.value)) return
+  trackItems('combo_upgrade_click', [upgrade.value])
+  upgrade.value = null
+}
 const changes = computed(() => upgrade.value ? replacements(upgrade.value, cart.quantities) : [])
 </script>
 <template>
@@ -52,7 +63,7 @@ const changes = computed(() => upgrade.value ? replacements(upgrade.value, cart.
   <section v-else-if="section === 'best' && best.length" class="wrap discovery">
     <h2>🔥 {{ tr('Most Loved by Our Customers') }}</h2>
     <div class="food-grid grid">
-      <FoodCard v-for="item in best" :key="item.id" :item="item" @add="cart.add" @details="(...args) => $emit('details', ...args)" />
+      <FoodCard v-for="item in best" :key="item.id" :item="item" @add="cart.add" @details="(item, qty) => select(item, qty, $emit)" />
     </div>
   </section>
   <section v-else-if="section === 'recent' && recent.length" class="wrap discovery">
@@ -61,14 +72,14 @@ const changes = computed(() => upgrade.value ? replacements(upgrade.value, cart.
       <button class="btn" @click="cart.view()">{{ tr('Clear History') }}</button>
     </div>
     <div class="food-grid grid">
-      <FoodCard v-for="item in recent" :key="item.id" :item="item" @add="cart.add" @details="(...args) => $emit('details', ...args)" />
+      <FoodCard v-for="item in recent" :key="item.id" :item="item" @add="cart.add" @details="(item, qty) => select(item, qty, $emit)" />
     </div>
   </section>
   <section v-else-if="section === 'recommended' && combos.length" class="wrap discovery">
     <h2>⚡ {{ tr('Better Together. Save More!') }}</h2>
     <div class="food-grid grid">
       <div v-for="item in combos" :key="item.id" class="recommendation">
-        <FoodCard :item="item" @add="cart.add" @details="(...args) => $emit('details', ...args)" />
+        <FoodCard :item="item" @add="cart.add" @details="(item, qty) => select(item, qty, $emit)" />
         <p><del>{{ store.fmt(item.price + item.savings) }}</del> · {{ store.fmt(item.price) }}</p>
         <button class="btn" @click="upgrade = item">{{ tr('Upgrade to Combo') }}</button>
       </div>
@@ -81,7 +92,7 @@ const changes = computed(() => upgrade.value ? replacements(upgrade.value, cart.
             {{ part.qty }} × {{ localized(part) }} · {{ part.replace }} {{ tr('from your cart') }}, {{ part.qty - part.replace }} {{ tr('additional') }}
           </li>
         </ul>
-        <button class="btn gold" @click="cart.upgrade(upgrade) && (upgrade = null)">
+        <button class="btn gold" @click="applyUpgrade()">
           {{ tr('Upgrade to Combo') }} · {{ store.fmt(upgrade.price) }}
         </button>
       </div>

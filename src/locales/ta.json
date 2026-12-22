@@ -1,5 +1,6 @@
 {
   "copy": {
+    "Privacy": "தனியுரிமை",
     "Home": "முகப்பு",
     "Menu": "உணவுப் பட்டியல்",
     "Special Combos": "சிறப்பு காம்போக்கள்",
@@ -200,6 +201,10 @@
     "Combo 7": "காம்போ 7",
     "Combo 8": "காம்போ 8",
     "Combo 9": "காம்போ 9",
-    "Combo 10": "காம்போ 10"
+    "Combo 10": "காம்போ 10",
+    "Analytics preferences": "பகுப்பாய்வு விருப்பங்கள்",
+    "Optional analytics helps us improve the menu and checkout. Your order contact details stay with the restaurant.": "உணவுப் பட்டியலையும் ஆர்டர் அனுபவத்தையும் மேம்படுத்த விருப்பப் பகுப்பாய்வு உதவுகிறது. உங்கள் ஆர்டர் தொடர்பு விவரங்கள் உணவகத்திலேயே இருக்கும்.",
+    "Accept analytics": "பகுப்பாய்வை ஏற்கவும்",
+    "Reject analytics": "பகுப்பாய்வை மறுக்கவும்"
   }
 }

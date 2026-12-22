@@ -1,5 +1,6 @@
 {
   "copy": {
+    "Privacy": "Privacy",
     "Home": "Home",
     "Menu": "Menu",
     "Special Combos": "Special Combos",
@@ -166,6 +167,10 @@
     "Combo 7": "Combo 7",
     "Combo 8": "Combo 8",
     "Combo 9": "Combo 9",
-    "Combo 10": "Combo 10"
+    "Combo 10": "Combo 10",
+    "Analytics preferences": "Analytics preferences",
+    "Optional analytics helps us improve the menu and checkout. Your order contact details stay with the restaurant.": "Optional analytics helps us improve the menu and checkout. Your order contact details stay with the restaurant.",
+    "Accept analytics": "Accept analytics",
+    "Reject analytics": "Reject analytics"
   }
 }

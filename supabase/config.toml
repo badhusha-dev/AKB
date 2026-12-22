@@ -20,3 +20,5 @@ additional_redirect_urls = ["http://127.0.0.1:5173/admin/login", "http://127.0.0
 enable_signup = false
 [auth.email]
 enabled = true
+[functions.ga4-orders]
+verify_jwt = false

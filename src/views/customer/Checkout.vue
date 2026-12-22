@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { trackItems, trackEvent, trackOrder, bindOrderAnalytics } from '../../services/analytics/index.js'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Store, Bike } from 'lucide-vue-next'
 import { useCart } from '../../stores/cart.js'
@@ -18,12 +19,17 @@ const cart = useCart(),
   store = useCatalog(),
   router = useRouter(),
   c = cart.customer
+onMounted(() => trackItems('begin_checkout', cart.order.lines))
 const step = ref(1)
 const rememberName = ref(false)
 function advance() {
   if (step.value === 2) {
     error.value = validate(body(), schedule.value)
-    if (error.value) return
+    if (error.value) {
+      trackEvent('checkout_validation_failed', { stage: 'fulfillment' })
+      return
+    }
+    trackItems('add_shipping_info', cart.order.lines, { shipping_tier: c.method })
   }
   step.value++
 }
@@ -76,9 +82,14 @@ async function place() {
       throw Error('The menu changed. Review the updated total and items.')
     const issue = validate(payload, schedule.value)
     if (issue) throw Error(issue)
-    const receipt = await submit({ ...payload, key: await keyFor(payload) })
+    const key = await keyFor(payload)
+    const receipt = await submit({ ...payload, key })
+    bindOrderAnalytics(key)
     if (rememberName.value && store.info.personalized !== false) cart.remember(payload.name)
+    trackOrder('order_submitted', receipt, c.method)
+    trackOrder('whatsapp_checkout_click', receipt, c.method)
     cart.receipt = receipt
+    cart.receiptMethod = c.method
     cart.draft = whatsapp(receipt, payload, {
       desktop: useWhatsAppWeb(),
       freeAbove: store.info.free_above,
@@ -90,7 +101,10 @@ async function place() {
       sessionStorage.removeItem('akb-attempt')
     } catch {}
     await router.replace('/order-success')
-    if (tab && !tab.closed) tab.location.replace(cart.draft)
+    if (tab && !tab.closed) {
+      trackOrder('whatsapp_redirect', receipt, c.method)
+      tab.location.replace(cart.draft)
+    }
   } catch (e) {
     tab?.close()
     error.value = e.message || 'Unable to submit. Please retry.'

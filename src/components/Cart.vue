@@ -1,5 +1,7 @@
 <script setup>
 import { tr, localized } from "../i18n.js"
+import { onMounted } from 'vue'
+import { trackItems } from '../services/analytics/index.js'
 import { ShoppingBag, Trash2, ArrowRight } from 'lucide-vue-next'
 import { useCatalog } from '../stores/catalog.js'
 import { useCart } from '../stores/cart.js'
@@ -10,6 +12,7 @@ import Totals from './Totals.vue'
 defineProps({ drawer: Boolean })
 const cart = useCart(),
   store = useCatalog()
+onMounted(() => trackItems('view_cart', cart.order.lines))
 function close() {
   cart.drawer = false
 }

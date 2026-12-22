@@ -1,4 +1,5 @@
 <script setup>
+import { trackItems, trackEvent } from '../services/analytics/index.js'
 import { localized, tr } from '../i18n.js'
 import { readPreference, savePreference, recordHistory } from '../utils/experience.js'
 import { computed, ref, watch } from 'vue'
@@ -9,6 +10,7 @@ const props = defineProps({ scope: { type: String, default: 'all' } })
 const history = ref(readPreference('searches', []))
 function saveSearch() {
   const term = query.value.trim()
+  if (term) trackEvent('search', { search_term: 'menu_search', results_count: matches.value.length })
   if (term) history.value = recordHistory(term, history.value, 5)
   savePreference('searches', history.value)
 }
@@ -50,6 +52,9 @@ function resetFilters() {
   category.value = 'All'
   query.value = ''
 }
+watch(() => matches.value.map(item => item.id).join(','), () => {
+  if (!query.value) trackItems('view_item_list', matches.value, { item_list_id: props.scope })
+}, { immediate: true })
 watch(categories, (values) => {
   if (!values.includes(category.value)) category.value = 'All'
 })
@@ -84,7 +89,7 @@ watch(categories, (values) => {
         type="button"
         :aria-pressed="category === name"
         class="flex items-center justify-center gap-2"
-        @click="category = name"
+        @click="category = name; trackEvent('category_selected', { category: name })"
       >
         <component v-if="icons[name]" :is="icons[name]" :size="18" />
         <Icon v-else :name="name" :size="19" />

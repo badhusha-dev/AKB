@@ -1,3 +1,4 @@
+import { trackItems } from '../services/analytics/index.js'
 import { defineStore } from 'pinia'
 import { ref, reactive, computed, watch } from 'vue'
 import { readCart, summarize } from '../utils/pricing.js'
@@ -9,7 +10,8 @@ export const useCart = defineStore('cart', () => {
   const drawer = ref(false),
     notice = ref(''),
     receipt = ref(null),
-    draft = ref('')
+    draft = ref(''),
+    receiptMethod = ref('')
   const customer = reactive({
     name: '',
     phone: '',
@@ -53,8 +55,12 @@ export const useCart = defineStore('cart', () => {
     }, 3200)
   }
   function change(id, qty) {
+    const before = quantities.value[id] || 0
     if (qty < 1) delete quantities.value[id]
     else quantities.value[id] = Math.min(99, qty)
+    const delta = (quantities.value[id] || 0) - before
+    const item = catalog.menu.find(item => item.id === id)
+    if (item && delta) trackItems(delta > 0 ? 'add_to_cart' : 'remove_from_cart', [{ ...item, qty: Math.abs(delta) }])
   }
   function add(item, qty) {
     const n = (quantities.value[item.id] || 0) + qty
@@ -88,5 +94,5 @@ export const useCart = defineStore('cart', () => {
   function clear() {
     quantities.value = {}
   }
-  return { drawer, notice, notify, receipt, draft, quantities, order, customer, change, add, clear, recent, view, rememberedName, remember, upgrade }
+  return { drawer, notice, notify, receipt, draft, receiptMethod, quantities, order, customer, change, add, clear, recent, view, rememberedName, remember, upgrade }
 })

@@ -1,5 +1,6 @@
 <script setup>
 import { tr } from '../../i18n.js'
+import { trackOrder } from '../../services/analytics/index.js'
 import { ref } from 'vue'
 import { useCart } from '../../stores/cart.js'
 import { useCatalog } from '../../stores/catalog.js'
@@ -28,7 +29,7 @@ async function copyOrder() {
       <p>
         {{ store.fmt(cart.receipt.total) }} · {{ tr('Send the message in WhatsApp and wait for the restaurant to confirm.') }}
       </p>
-      <a :href="cart.draft" target="_blank" rel="noopener noreferrer" class="btn whatsapp-btn"
+      <a :href="cart.draft" @click="trackOrder('whatsapp_retry', cart.receipt, cart.receiptMethod)" target="_blank" rel="noopener noreferrer" class="btn whatsapp-btn"
         ><Icon name="whatsapp" />{{ tr('Retry WhatsApp') }}</a
       >
       <p class="fine-print">{{ tr("Retrying uses this same order number. Keep this page open until sent.") }}</p>

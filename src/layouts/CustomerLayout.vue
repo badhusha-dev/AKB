@@ -11,7 +11,9 @@ import {
   ArrowUp,
 } from 'lucide-vue-next'
 import { tr, localized, i18n, setLanguage } from '../i18n.js'
-import { computed } from 'vue'
+import AnalyticsConsent from '../components/AnalyticsConsent.vue'
+import { trackEvent } from '../services/analytics/index.js'
+import { computed, watch } from 'vue'
 import { useCatalog } from '../stores/catalog.js'
 import { useCart } from '../stores/cart.js'
 import Icon from '../components/Icon.vue'
@@ -19,6 +21,10 @@ import Cart from '../components/Cart.vue'
 const store = useCatalog(),
   cart = useCart()
 const info = computed(() => store.info)
+const promo = computed(() => store.offers[0])
+watch(() => promo.value?.id, id => {
+  if (id) trackEvent('view_promotion', { promotion_id: String(id) })
+}, { immediate: true })
 const navigation = [
   ['/', 'Home', Home],
   ['/menu', 'Menu', Utensils],
@@ -28,11 +34,16 @@ const navigation = [
 ]
 const mobileNav = [...navigation.slice(0, 3), ['/cart', 'Cart', ShoppingCart], navigation[4]]
 const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+function toggleLanguage() {
+  setLanguage(i18n.global.locale.value === 'en' ? 'ta' : 'en')
+  trackEvent('language_change')
+}
 </script>
 
 <template>
   <div id="home" :class="{ 'with-cart': cart.order.count }">
-    <RouterLink v-if="store.offers.length" to="/offers" class="offer block"
+    <RouterLink v-if="promo" to="/offers" class="offer block"
+      @click="trackEvent('select_promotion', { promotion_id: String(promo.id) })"
       >{{ localized(store.offers[0], 'title') }} →</RouterLink
     >
     <header class="site-header">
@@ -53,7 +64,7 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
           >
         </nav>
         <div class="header-actions flex items-center">
-          <button class="language-switch" aria-label="English / தமிழ்" @click="setLanguage(i18n.global.locale.value === 'en' ? 'ta' : 'en')">{{ i18n.global.locale.value === 'en' ? 'தமிழ்' : 'English' }}</button>
+          <button class="language-switch" aria-label="English / தமிழ்" @click="toggleLanguage">{{ i18n.global.locale.value === 'en' ? 'தமிழ்' : 'English' }}</button>
           <RouterLink to="/contact" class="location items-center gap-2"
             ><MapPin :size="18" />{{ info.address }}</RouterLink
           >
@@ -79,6 +90,7 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
     </main>
     <footer class="wrap flex items-center justify-between gap-4">
       © {{ new Date().getFullYear() }} {{ info.footer }}
+      <a href="/privacy.html">{{ tr('Privacy') }}</a>
       <button class="flex items-center gap-2" @click="up">{{ tr("Back to top") }} <ArrowUp :size="16" /></button>
     </footer>
     <nav class="bottom-nav" :aria-label="tr('Mobile navigation')">
@@ -94,6 +106,7 @@ const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
       <ShoppingBag :size="19" /> {{ tr('{count} items', { count: cart.order.count }) }} · {{ store.fmt(cart.order.total) }}
       <span class="ml-auto">{{ tr("View Cart") }} →</span>
     </RouterLink>
+    <AnalyticsConsent />
     <Cart v-if="cart.drawer" drawer @close="cart.drawer = false" />
   </div>
 </template>

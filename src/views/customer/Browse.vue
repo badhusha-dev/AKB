@@ -1,4 +1,5 @@
 <script setup>
+import { trackItems, trackEvent } from '../../services/analytics/index.js'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MapPin, Phone, Clock3 } from 'lucide-vue-next'
@@ -33,6 +34,9 @@ const sections = computed(() => route.name === 'home'
   ? [...new Set((info.value.homepage_order ?? 'best,recommended,menu,combos,recent,gallery,contact').split(',').map(key => key.trim()))]
   : route.name === 'menu' ? ['menu', 'gallery'] : [route.name])
 function showDetails(item, qty) {
+  trackItems('select_item', [item])
+  trackItems('view_item', [item])
+  if (item.parts) trackItems('combo_viewed', [item])
   cart.view(item.id)
   selected.value = item.id
   quantity.value = qty
@@ -45,7 +49,7 @@ function addSelected() {
 <template>
   <div>
     <Discovery v-if="route.name === 'home'" section="welcome" />
-    <Hero v-if="route.name === 'home'" @menu="router.push('/menu')" @combos="router.push('/combos')" />
+    <Hero v-if="route.name === 'home'" @menu="trackEvent('hero_cta_click', { destination: 'menu' }); router.push('/menu')" @combos="trackEvent('hero_cta_click', { destination: 'combos' }); router.push('/combos')" />
     <template v-if="store.data">
     <section
       v-if="route.name === 'offers' || (route.name === 'home' && store.offers.length)"
