@@ -49,6 +49,8 @@ test('the tag waits for consent and page views are deduplicated and sanitized', 
     expect(events[0][2]).toMatchObject({ page_location: 'https://preview.example/menu', language: 'ta-IN' })
     expect(JSON.stringify(events)).not.toContain('secret')
     const commands = () => browser.dataLayer.map(command => Array.from(command))
+    const startup = commands().slice(0, commands().findIndex(([type]) => type === 'js'))
+    expect(startup).toContainEqual(['set', expect.objectContaining({ send_page_view: false })])
     expect(commands().filter(([type]) => type === 'config')).toEqual([
       ['config', 'G-ABC1234567', expect.objectContaining({ send_page_view: false })],
     ])

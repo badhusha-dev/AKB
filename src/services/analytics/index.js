@@ -29,7 +29,9 @@ export function initializeAnalytics() {
   window.gtag ||= function () { window.dataLayer.push(arguments) }
   tag('consent', 'default', denied)
   tag('consent', 'update', { ...denied, analytics_storage: 'granted' })
-  tag('set', { page_location: location.origin + currentPath(), page_referrer: '' })
+  // Suppress automatic views before the tag starts, including initialisation
+  // outside the stream config. Vue Router sends the sanitized page_view.
+  tag('set', { send_page_view: false, page_location: location.origin + currentPath(), page_referrer: '' })
   tag('js', new Date())
   tag('config', id, {
     send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
