@@ -48,6 +48,25 @@ test('the tag waits for consent and page views are deduplicated and sanitized', 
     expect(events).toHaveLength(1)
     expect(events[0][2]).toMatchObject({ page_location: 'https://preview.example/menu', language: 'ta-IN' })
     expect(JSON.stringify(events)).not.toContain('secret')
+    const commands = () => browser.dataLayer.map(command => Array.from(command))
+    expect(commands().filter(([type]) => type === 'config')).toEqual([
+      ['config', 'G-ABC1234567', expect.objectContaining({ send_page_view: false })],
+    ])
+    // Repeated hooks, consent and query changes must not count as new visits.
+    analytics.updateConsent('accepted')
+    location.search = '?category=burgers'
+    analytics.trackPageView('/menu')
+    for (const path of ['/offers', '/menu']) {
+      location.pathname = path
+      analytics.trackPageView(path)
+      analytics.trackPageView(path)
+    }
+    expect(commands().filter(([type, name]) => type === 'event' && name === 'page_view')
+      .map(([, , params]) => params.page_location)).toEqual([
+      'https://preview.example/menu',
+      'https://preview.example/offers',
+      'https://preview.example/menu',
+    ])
     analytics.updateConsent('rejected')
     expect(analytics.trackEvent('test')).toBe(false)
     expect(browser['ga-disable-G-ABC1234567']).toBe(true)

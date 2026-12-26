@@ -1,5 +1,9 @@
 # Google Analytics setup
 
+Vue Router owns storefront page views. In the web stream, open Enhanced measurement → Page views → Show advanced settings and clear **Page changes based on browser history events**. Keep `send_page_view: false` in the tag configuration. That option suppresses the initial automatic view but does not disable history tracking. The stream setting applies to every deployment using the same measurement ID.
+
+After changing the tag or stream, use a fresh browser session. Accept analytics on Home, navigate to Menu and return to Home. Check for exactly three `page_view` events in the GA collect requests, including batched POST bodies. Compare the session ID with Realtime. Counting only dataLayer commands misses automatic history events.
+
 1. In Google Analytics, create the AKB Shawarma Spot property with India as the reporting time zone and INR as currency. Create a web stream for https://akb-shawarma-spot.netlify.app.
 2. Disable Enhanced Measurement for the stream. The router sends page views, and manual events intentionally omit link destinations, raw search terms and form values.
 3. In the Netlify build environment, add `VITE_GA_MEASUREMENT_ID` and set `VITE_ANALYTICS_ENABLED=true`. Redeploy after changing these values. Use a separate GA property for preview traffic and opt in explicitly. Vite development builds skip tracking.
